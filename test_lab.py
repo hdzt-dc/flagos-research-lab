@@ -1,0 +1,41 @@
+import lab, unittest, threading, http.client, json, tempfile
+from unittest.mock import patch
+from pathlib import Path
+
+class Tests(unittest.TestCase):
+    def test_profiles(self):
+        with patch('lab.platform.system',return_value='Linux'),patch('lab.platform.machine',return_value='x86_64'),patch('lab.subprocess.check_output',return_value='0, GPU One, 8192, 621.47, 12.0, gpu1\n1, GPU Two, 4096, 520.00, 8.0, gpu2'):
+            self.assertEqual([c['ready'] for c in lab.detect()],[True,False])
+    def test_service(self):
+        lab.cards=[]
+        with tempfile.TemporaryDirectory() as temp, patch('lab.HOME',Path(temp)):
+            s=lab.ThreadingHTTPServer(('127.0.0.1',0),lab.Handler)
+            s.address='127.0.0.1:'+str(s.server_port)
+            threading.Thread(target=s.serve_forever,daemon=True).start()
+            try:
+                def request(path,method='GET',headers={}):
+                    c=http.client.HTTPConnection(s.address,timeout=5)
+                    c.request(method,path,headers=headers)
+                    r=c.getresponse()
+                    data=r.read()
+                    c.close()
+                    return r.status,data
+                self.assertIn(b'FlagOS',request('/')[1])
+                self.assertEqual(json.loads(request('/state')[1])['cards'],[])
+                self.assertEqual(len(json.loads(request('/history')[1])[0]['rows']),6)
+                self.assertEqual(request('/run/softmax/0','POST')[0],403)
+                headers={'Origin':'http://'+s.address,'X-Lab':'1'}
+                self.assertEqual(request('/run/softmax/0','POST',headers)[0],400)
+                lab.cards=[dict(index='0',ready=True,uid='private')]
+                self.assertNotIn(b'private',request('/state')[1])
+                with lab.lock:
+                    self.assertEqual(request('/run/axpy/0','POST',headers)[0],409)
+                with patch('lab.run') as mock:
+                    self.assertEqual(request('/run/axpy/0','POST',headers)[0],200)
+                    lab.lock.release()
+                self.assertEqual(request('/../lab.py')[0],404)
+            finally:
+                s.shutdown()
+                s.server_close()
+
+if __name__=='__main__': unittest.main()
