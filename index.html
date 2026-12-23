@@ -1,35 +1,62 @@
 <!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>FlagOS Research Lab</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f6f6;color:#132935;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}header{background:#112934;color:white}main,header div{width:min(1120px,94%);margin:auto}header div,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header div{height:66px;font-size:18px}header i{display:inline-block;width:24px;height:23px;background:repeating-linear-gradient(90deg,#70e5be 0 5px,transparent 5px 9px);transform:skew(-16deg)}small{font-size:13px;color:#506572}header small{margin-left:auto;color:#94e4ce}h1{font-size:28px;margin:28px 0 14px}h2{font-size:19px;margin:0 auto 0 0}section,article{background:white;border:1px solid #d9e3e4;border-radius:14px;padding:22px;margin-bottom:18px}article{border:0;background:#e2efeb}button,select,label{font:inherit;border:1px solid #ccdadc;border-radius:8px;padding:8px 13px;background:white;color:inherit;max-width:100%;cursor:pointer}button:hover,label:hover{border-color:#048975}button:disabled{opacity:.55;cursor:default}#go{background:#006b5b;color:white;border:0;font-weight:bold;padding:11px 23px;margin-left:auto}p{margin:12px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:230px;overflow:auto;background:#142d38;color:#ccf3ea;padding:12px;border-radius:8px}pre:empty{display:none}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{padding:11px;border-bottom:1px solid #e4ebeb}th{font-weight:500;font-size:13px;background:#f3f7f7}td:first-child,th:first-child{text-align:left}b{color:#007361}strong{color:#99451e}.track{display:inline-block;width:92px;background:#ecf1f2;vertical-align:middle;margin-right:10px}.track i{display:block;height:9px}summary{cursor:pointer;margin-top:12px}#note{color:#98512b}#device{font-weight:600}footer{padding-bottom:25px}a{color:#03675f}
-</style>
-<header><div><i></i><b style="color:white">FlagOS Research Lab</b><small>本地工作台　/　01</small></div></header>
-<main><h1>单卡算子实验</h1>
+#choices{margin-bottom:18px}#choices button{flex:1;min-width:190px;text-align:left;font-weight:600;padding:15px}#choices button[aria-pressed=true]{background:#e2f5ef;border-color:#008777;color:#006351}#repo{font-size:13px}#info{font-weight:600}#msg{color:#07594a}#log{max-height:140px}</style>
+<header><div><i></i><b style="color:white">FlagOS Research Lab</b><small>GitHub 源码　/　本机运行</small></div></header>
+<main><h1>实验中心</h1>
 <article><div class=row><select id=device aria-label="计算设备"></select><span id=spec></span></div><div id=note></div></article>
-<section><div class=row><select id=op aria-label="实验"><option value=softmax>FlagGems　/　Softmax</option><option value=axpy>FlagBLAS　/　AXPY · 实验性</option></select><button id=go disabled>运行实验　→</button></div>
+<section><div class=row id=choices>
+<button data-op="softmax">FlagGems　·　Softmax</button>
+<button data-op="axpy">FlagBLAS　·　AXPY</button>
+<button data-op="mlp">FlagGems　·　小型神经网络</button>
+</div><div class=row><a id=repo target="_blank" rel="noopener"></a><select hidden id=op aria-label="实验"><option value=softmax>FlagGems　/　Softmax</option><option value=axpy>FlagBLAS　/　AXPY · 实验性</option><option value=mlp>MLP</option></select><button id=go disabled>运行实验　→</button></div>
 <p id=desc></p><small>首次运行可能下载数 GB 依赖并执行上游代码。只使用所选显卡，结果保存在本机。</small><p id=msg></p><pre id=log></pre></section>
 <section><div class=row><h2>实验记录</h2><label>导入 JSON<input hidden type=file accept=".json" id=file></label><button id=save>导出 JSON</button></div>
 <p class=row><select aria-label="当前记录" id=pick></select><select aria-label="对照记录" id=compare></select></p>
 <p id=info></p><div style="overflow:auto"><table><thead id=head></thead><tbody id=body></tbody></table></div>
 <p><small>加速比 = 本机 PyTorch 耗时 ÷ 算子库耗时。大于 1 表示算子库更快。各列耗时单位为毫秒。</small></p>
 <details><summary>环境与逐轮计时</summary><pre id=raw></pre></details></section>
-<footer><small>独立实验工具 · 仅本地运行　</small><a href="https://github.com/flagos-ai/FlagGems/tree/v5.4.0">FlagGems 源码</a>　<a href="https://github.com/flagos-ai/FlagBLAS/tree/33195309435dbf73933c4f25553a5c498c2e4629">FlagBLAS 源码</a></footer></main>
+<footer><small>独立实验工具 · 结果仅保存在本机　</small><a href="https://github.com/flagos-ai/FlagGems/tree/v5.4.0">FlagGems 源码</a>　<a href="https://github.com/flagos-ai/FlagBLAS/tree/33195309435dbf73933c4f25553a5c498c2e4629">FlagBLAS 源码</a></footer></main>
 <script>
 const $=id=>document.getElementById(id),get=async path=>(await fetch(path)).json()
-let records=[],external=[],cards=[],busy=false,first=true
+let allRecords=[],records=[],external=[],cards=[],busy=false,first=true
 function hardware(){
  const c=cards[$('device').selectedIndex]
  $('spec').textContent=c?c.memory+' MiB　·　驱动 '+c.driver+'　·　计算能力 '+c.cap:''
  $('note').textContent=c?.ready?'硬件初筛通过，运行时检查 CUDA 和算子库。':'仅查看记录。运行需要 Linux 或 WSL2 Ubuntu、可用的 NVIDIA 驱动和受支持的 GPU。'
  $('go').disabled=busy||!c?.ready
+ document.querySelectorAll('[data-op]').forEach(btn=>btn.disabled=busy)
  $('device').disabled=$('op').disabled=busy
 }
 function desc(){
- $('desc').textContent=$('op').value==='softmax'?'沿最后一维做归一化。先运行官方测试，再用相同输入比较 PyTorch 与 FlagGems 5.4.0，覆盖 FP16、FP32 和三种矩阵大小。':'计算 y ← 0.5x + y。比较 PyTorch add_ 和 FlagBLAS 的 SAXPY、DAXPY，每次计时前重置向量。覆盖 FP32、FP64 和三种长度。'
+ const k=$('op').value
+ document.querySelectorAll('[data-op]').forEach(btn=>{
+  btn.setAttribute('aria-pressed',String(k===btn.dataset.op))
+  btn.onclick=()=>{$('op').value=btn.dataset.op;desc();fill()}
+ })
+ const src=document.querySelectorAll('footer a')[k==='axpy'?1:0]
+ $('repo').href=src.href
+ $('repo').textContent=k==='axpy'?'GitHub / FlagBLAS @ 3319530 ↗':'GitHub / FlagGems v5.4.0 ↗'
+ $('go').textContent='准备环境并运行 →'
+ if(k==='mlp'){
+  $('desc').textContent='模型实验 · 随机权重的两层全连接网络（512 → 1024 → 512）。只替换中间的 SiLU，比较整个网络前向耗时。输入批量为 32、256、2048。'
+  return
+ }
+ $('desc').textContent=$('op').value==='softmax'?'沿最后一维做归一化。先运行官方测试，再用相同输入比较 PyTorch 与 FlagGems 5.4.0，覆盖 FP16、FP32 和三种矩阵大小。':'计算 y ← 0.5x + y。比较 PyTorch add_ 和 FlagBLAS 的 SAXPY、DAXPY，每次计时前重置向量。覆盖 FP32、FP64 和三种长度。计算能力 12.0 的设备使用跳过 Hopper GEMM 导入的兼容副本。'
 }
 $('op').onchange=desc
 $('device').onchange=hardware
-const title=r=>(external.includes(r)?'导入 · ':r.env.date?'本机 · ':'历史 · ')+r.op+' · '+r.env.gpu+' · '+(r.env.date||'此前实验')
+const title=r=>(external.includes(r)?'导入 · ':r.env.date?'本机 · ':'历史 · ')+r.op+' · '+r.env.gpu+' · '+(r.env.date||'随附样例，非本次运行')
 function fill(){
+ records=allRecords.filter(r=>r.op===$('op').value)
+ $('save').disabled=!records.length
+ $('compare').replaceChildren()
+ if(!records.length){
+  $('pick').replaceChildren(new Option('暂无记录'))
+  for(const id of ['head','body','raw'])$(id).replaceChildren()
+  $('info').textContent='运行后这里会显示与 PyTorch 的逐项对照，也可以导入已有 JSON。'
+  return
+ }
  $('pick').replaceChildren(...records.map((r,i)=>new Option(title(r),i)))
  pair()
 }
@@ -41,12 +68,13 @@ function pair(){
  const a=records[$('pick').value]
  $('compare').replaceChildren(new Option('对比同条件记录',''))
  records.forEach((r,i)=>{if(r!==a&&signature(r)===signature(a))$('compare').add(new Option(title(r),i))})
+ if($('compare').options.length>1)$('compare').selectedIndex=1
  render()
 }
 function render(){
- const a=records[$('pick').value],b=records[$('compare').value]
- $('info').textContent=(b?'对照设备 · '+b.env.gpu+'　':'')+a.rows.length+' 组通过数值校验'+(external.includes(a)||external.includes(b)?' · 导入记录由提供者声明':'')
- $('head').innerHTML='<tr><th>精度 / 输入规模</th><th>最大绝对误差</th><th>PyTorch</th><th>'+ (a.op==='softmax'?'FlagGems':'FlagBLAS')+'</th><th>加速比</th>'+(b?'<th>对照库耗时</th><th>对照加速比</th>':'')+'</tr>'
+ const a=records[$('pick').value],b=records[$('compare').value];if(!a)return
+ $('info').textContent=(b?'对照设备 · '+b.env.gpu+'　':'')+a.rows.length+' 组通过数值校验　·　'+a.rows.filter(t=>t.speedup>1.02).length+' 组快于基线 2% 以上'+(a.env.operation.includes('skip-hopper')?'　·　兼容修改版':'')+(external.includes(a)||external.includes(b)?' · 导入记录由提供者声明':'')
+ $('head').innerHTML='<tr><th>精度 / 输入规模</th><th>最大绝对误差</th><th>PyTorch</th><th>'+ (a.op!=='axpy'?'FlagGems':'FlagBLAS')+'</th><th>加速比</th>'+(b?'<th>对照库耗时</th><th>对照加速比</th>':'')+'</tr>'
  $('body').replaceChildren()
  const ms=t=>t.flaggems_ms??t.flagblas_ms
  a.rows.forEach((t,i)=>{
@@ -66,8 +94,8 @@ $('save').onclick=()=>{
  a.download=r.op+'-result.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
 function validate(r){
- if(!['softmax','axpy'].includes(r.op)||typeof r.env.gpu!=='string'||!Array.isArray(r.rows)||r.rows.length!==6)throw Error()
- const lib=r.op==='softmax'?'flaggems':'flagblas'
+ if(!['softmax','axpy','mlp'].includes(r.op)||typeof r.env.gpu!=='string'||!Array.isArray(r.rows)||r.rows.length!==6)throw Error()
+ const lib=r.op!=='axpy'?'flaggems':'flagblas'
  if(r.env.trials!==5||!r.env.torch||!r.env.triton||!r.env.operation||!r.env[lib==='flaggems'?'flag_gems':'flag_blas'])throw Error()
  const seen=new Set()
  for(const t of r.rows){
@@ -78,13 +106,13 @@ function validate(r){
  const trial=t[field+'_trials_ms']
  if(!Array.isArray(trial)||trial.length!==5||!trial.every(x=>Number.isFinite(x)&&x>0)||[...trial].sort((a,b)=>a-b)[2]!==t[field+'_ms'])throw Error()
  }
- const m=r.op==='softmax'?t.flaggems_ms:t.flagblas_ms
+ const m=r.op!=='axpy'?t.flaggems_ms:t.flagblas_ms
  if(t.correct!==true||typeof t.dtype!=='string'||![t.rows,t.columns,t.pytorch_ms,m,t.speedup].every(x=>Number.isFinite(x)&&x>0)||!Number.isFinite(t.max_absolute_error)||Math.abs(t.pytorch_ms/m-t.speedup)>1e-6||('flaggems_ms' in t&&'flagblas_ms' in t))throw Error()
  }
 }
 $('file').onchange=async e=>{
  try{let f=e.target.files[0];if(f.size>500000)throw Error()
- const r=JSON.parse(await f.text());validate(r);external.push(r);records.unshift(r);fill()}
+ const r=JSON.parse(await f.text());validate(r);external.push(r);allRecords.unshift(r);$('op').value=r.op;desc();fill()}
  catch{alert('无法读取记录，请使用平台导出的完整 JSON。')}
  e.target.value=''
 }
@@ -101,7 +129,7 @@ async function poll(){
  let old=$('device').value
  $('device').replaceChildren(...(cards.length?cards.map(c=>new Option(c.name+' #'+c.index,c.index)):[new Option('未检测到 NVIDIA 设备','')]))
  if(cards.some(c=>c.index===old))$('device').value=old
- records=[...await get('/history'),...external];fill();first=false
+ allRecords=[...await get('/history'),...external];fill();first=false
  }
  busy=s.busy;hardware();$('msg').textContent=s.message;$('log').textContent=s.log;$('log').scrollTop=1e7
  }catch{$('msg').textContent='服务连接中断，请重新启动。';$('go').disabled=true}

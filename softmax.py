@@ -14,6 +14,8 @@ import flag_gems
 from triton.testing import do_bench
 
 results = Path(sys.argv[1])
+model_mode = sys.argv[2:] == ['mlp']
+kernel = 'silu' if model_mode else 'softmax'
 torch.manual_seed(42)
 torch.cuda.manual_seed_all(42)
 metadata = {
@@ -27,43 +29,47 @@ metadata = {
     "warmup_ms": 25,
     "measurement_ms": 100,
     "trials": 5,
-    "operation": "forward softmax, dim=-1, eager, GPU timing",
+    "operation": 'MLP 512-1024-512 / SiLU only / eager v1' if model_mode else 'forward softmax, dim=-1, eager, GPU timing',
 }
 (results / "environment.json").write_text(json.dumps(metadata, indent=2))
 print(json.dumps(metadata, indent=2))
 
 rows = []
 for dtype in (torch.float32, torch.float16):
-    for shape in ((128, 256), (1024, 1024), (4096, 4096)):
+    if model_mode:
+        model = torch.nn.Sequential(torch.nn.Linear(512,1024), torch.nn.SiLU(),
+                                    torch.nn.Linear(1024,512)).to(device='cuda',dtype=dtype).eval()
+    shapes = ((32,512),(256,512),(2048,512)) if model_mode else ((128,256),(1024,1024),(4096,4096))
+    for shape in shapes:
         x = torch.randn(shape, dtype=dtype, device="cuda")
         def operation():
-            return torch.nn.functional.softmax(x, dim=-1)
+            return model(x) if model_mode else torch.nn.functional.softmax(x, dim=-1)
 
         with torch.inference_mode():
             expected = operation()
             # Confirm the Python Softmax implementation actually ran.
-            logger = logging.getLogger("flag_gems.ops.softmax")
+            logger = logging.getLogger("flag_gems.ops."+kernel)
             stream = io.StringIO()
             handler = logging.StreamHandler(stream)
             previous_level = logger.level
             logger.addHandler(handler)
             logger.setLevel(logging.DEBUG)
             try:
-                with flag_gems.use_gems(include=["softmax"]):
+                with flag_gems.use_gems(include=[kernel]):
                     actual = operation()
                     torch.cuda.synchronize()
             finally:
                 logger.removeHandler(handler)
                 logger.setLevel(previous_level)
-            if "GEMS SOFTMAX" not in stream.getvalue():
-                raise RuntimeError("Could not verify FlagGems Softmax dispatch")
+            if ("GEMS "+kernel.upper()) not in stream.getvalue():
+                raise RuntimeError("Could not verify FlagGems dispatch")
             torch.testing.assert_close(actual, expected)
             max_abs = (actual.float() - expected.float()).abs().max().item()
             native_ms, gems_ms = [], []
             def measure_native():
                 return float(do_bench(operation, warmup=25, rep=100, return_mode="median"))
             def measure_gems():
-                with flag_gems.use_gems(include=["softmax"]):
+                with flag_gems.use_gems(include=[kernel]):
                     return float(do_bench(operation, warmup=25, rep=100, return_mode="median"))
             for trial in range(5):
                 if trial % 2 == 0:

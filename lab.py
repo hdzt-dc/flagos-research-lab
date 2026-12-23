@@ -46,45 +46,70 @@ def run(op,card):
         old=Path.home()/'flaggems-exp'
         py=old/'.venv/bin/python'
         src=old/'source/FlagGems-5.4.0'
-        if op!='softmax' or not (py.is_file() and (src/'tests/test_softmax.py').is_file()):
-            status['message']='准备独立环境 · 首次安装需要下载数 GB'
+        offline=os.environ.get('FLAGOS_LAB_OFFLINE')=='1'
+        gems=op in ('softmax','mlp')
+        compat=op=='axpy' and card.get('cap')=='12.0' and not offline
+        if compat: env['LAB_AXPY_IMPORT_PATCH']='skip-hopper-gemm-v1'
+        if not offline:
+            env.pop('PYTHONPATH',None)
+            env.pop('PYTHONHOME',None)
+            env.pop('VIRTUAL_ENV',None)
+            env.pop('PYTHONOPTIMIZE',None)
+        env['PYTHONNOUSERSITE']='1'
+        if not (offline and gems and py.is_file() and (src/'tests/test_softmax.py').is_file()):
+            status['message']='检查独立环境'
             import shutil
-            uv=shutil.which('uv') or str(old/'bin/uv')
-            if not Path(uv).exists():
-                boot=HOME/'bootstrap'
-                call(sys.executable,'-m','venv',boot)
-                call(boot/'bin/python','-m','pip','install','uv')
-                uv=boot/'bin/uv'
-            base=HOME/(op+'-cu128-v1')
+            base=HOME/(('softmax' if gems else op)+('-cu128-v1' if offline else '-cu128-v2'+('-sm120' if compat else '')))
             py=base/'bin/python'
             src=base/'src-lab'
+            if not py.exists() or not (base/'installed').is_file():
+                if os.environ.get('FLAGOS_LAB_OFFLINE')=='1':
+                    raise RuntimeError('Offline environment incomplete. Installation disabled.')
+                status['message']='准备独立环境 · 首次安装需要下载数 GB'
+                uv=shutil.which('uv') or (str(old/'bin/uv') if (old/'bin/uv').is_file() else str(HOME/'bootstrap/bin/uv'))
+                if not Path(uv).exists():
+                    boot=HOME/'bootstrap'
+                    call(sys.executable,'-m','venv',boot)
+                    call(boot/'bin/python','-m','pip','install','uv')
+                    uv=boot/'bin/uv'
             if not py.exists(): call(uv,'venv','--python','3.12',base)
             if not (base/'installed').exists():
                 import urllib.request,hashlib,zipfile
-                repo,ref=('FlagGems','refs/tags/v5.4.0') if op=='softmax' else ('FlagBLAS',BLAS)
+                repo,ref=('FlagGems','refs/tags/v5.4.0') if gems else ('FlagBLAS',BLAS)
                 archive=base/'source.zip'
-                urllib.request.urlretrieve('https://codeload.github.com/flagos-ai/'+repo+'/zip/'+ref,archive)
-                if op=='softmax' and hashlib.sha256(archive.read_bytes()).hexdigest()!='1e0c4401105fdc108f72fd0e7649819f2d94ca3706e61013af0da19df1ae23e1':
+                status['message']='下载 '+repo+' · '+ref
+                url='https://codeload.github.com/flagos-ai/'+repo+'/zip/'+ref
+                with urllib.request.urlopen(url,timeout=90) as response, archive.open('wb') as output:
+                    shutil.copyfileobj(response,output)
+                if gems and hashlib.sha256(archive.read_bytes()).hexdigest()!='1e0c4401105fdc108f72fd0e7649819f2d94ca3706e61013af0da19df1ae23e1':
                     raise ValueError('FlagGems 压缩包校验失败')
                 with zipfile.ZipFile(archive) as z:
                     z.extractall(base)
                     src=base/z.namelist()[0].split('/')[0]
+                if compat:
+                    from compat import isolate_axpy
+                    isolate_axpy(src)
+                status['message']='安装 PyTorch 与项目依赖 · 首次运行可能需要几 GB'
                 pip=[uv,'pip','install','--python',py]
                 call(*pip,'--index-url','https://download.pytorch.org/whl/cu128','torch==2.10.0+cu128')
                 extras=['pytest','scipy','numpy','cupy-cuda12x','distro','gitpython'] if op=='axpy' else []
-                call(*pip,'torch==2.10.0+cu128','triton==3.6.0',*extras,str(src)+('[test]' if op=='softmax' else ''))
+                call(*pip,'torch==2.10.0+cu128','triton==3.6.0',*extras,str(src)+('[test]' if gems else ''))
                 (base/'installed').write_text(src.name)
             src=base/(base/'installed').read_text()
         status['message']='验证运行环境'
-        call(py,'-c',"import torch,triton,importlib.metadata as m; print(torch.cuda.get_device_name()); assert torch.__version__=='2.10.0+cu128' and triton.__version__=='3.6.0'"+("; assert m.version('flag-gems')=='5.4.0'" if op=='softmax' else ''))
+        call(py,'-c',"import torch,triton,importlib.metadata as m; print(torch.cuda.get_device_name()); assert torch.__version__=='2.10.0+cu128' and triton.__version__=='3.6.0'"+("; assert m.version('flag-gems')=='5.4.0'" if gems else ''))
         if op=='softmax':
             status['message']='运行官方 Softmax 正确性测试'
             call(py,'-m','pytest','-q','tests/test_softmax.py::test_softmax','--quick',cwd=src)
         status['message']='校验数值并交替计时'
-        call(py,ROOT/(op+'.py'),dest)
-        rows=softrows(dest/'softmax_results.csv') if op=='softmax' else json.loads((dest/'rows.json').read_text())
+        call(py,ROOT/('softmax.py' if gems else 'axpy.py'),dest,*(['mlp'] if op=='mlp' else []))
+        if op=='mlp':
+            (dest/'softmax_results.csv').rename(dest/'mlp_results.csv')
+        rows=softrows(dest/(op+'_results.csv')) if gems else json.loads((dest/'rows.json').read_text())
         meta=json.loads((dest/'environment.json').read_text())
         meta.update(driver=card['driver'],memory_mib=card['memory'],system=platform.system()+' '+platform.release(),date=stamp)
+        from report_table import table
+        if not offline: print(table(op,rows),flush=True)
         tmp=dest/'result.tmp'
         tmp.write_text(json.dumps(dict(op=op,env=meta,rows=rows),allow_nan=False))
         tmp.replace(dest/'result.json')
@@ -118,7 +143,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.valid() or self.headers.get('Origin')!='http://'+self.server.address or self.headers.get('X-Lab')!='1': return self.send_error(403)
         for c in cards:
-            for op in ('softmax','axpy'):
+            for op in ('softmax','axpy','mlp'):
                 if c['ready'] and self.path=='/run/'+op+'/'+c['index']:
                     if not lock.acquire(False): return self.send_error(409)
                     status.update(message='正在启动',log='')
@@ -126,14 +151,32 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(True)
         self.send_error(400)
 
-if __name__=='__main__':
+def main():
+    global cards
     cards=detect()
     server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
     server.address='127.0.0.1:'+str(server.server_port)
     url='http://'+server.address
     print(url,flush=True)
+    if '--check' in sys.argv:
+        import http.client
+        threading.Thread(target=server.serve_forever,daemon=True).start()
+        try:
+            for path in ('/','/state','/history'):
+                conn=http.client.HTTPConnection(server.address,timeout=5)
+                conn.request('GET',path)
+                res=conn.getresponse()
+                assert res.status==200 and res.read()
+                conn.close()
+                print(path,'OK')
+        finally:
+            server.shutdown()
+            server.server_close()
+        return
     try:
         if 'microsoft' in platform.release().lower(): subprocess.Popen(['explorer.exe',url])
         else: webbrowser.open(url)
     except OSError: pass
     server.serve_forever()
+
+if __name__=='__main__':main()

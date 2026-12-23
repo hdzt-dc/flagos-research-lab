@@ -3,6 +3,19 @@ from unittest.mock import patch
 from pathlib import Path
 
 class Tests(unittest.TestCase):
+    def test_offline_axpy(self):
+        with tempfile.TemporaryDirectory() as temp, patch('lab.HOME',Path(temp)), patch.dict(lab.os.environ,FLAGOS_LAB_OFFLINE='1'), patch('lab.subprocess.Popen') as proc, patch('shutil.which',return_value=None):
+            base=Path(temp)/'axpy-cu128-v1'
+            py=base/'bin/python'
+            py.parent.mkdir(parents=True)
+            py.touch()
+            (base/'installed').write_text('src')
+            proc.return_value.wait.return_value=1
+            lab.lock.acquire()
+            lab.run('axpy',{'uid':'test'})
+            proc.assert_called_once()
+            self.assertEqual(proc.call_args.args[0][:2],[str(py),'-c'])
+
     def test_profiles(self):
         with patch('lab.platform.system',return_value='Linux'),patch('lab.platform.machine',return_value='x86_64'),patch('lab.subprocess.check_output',return_value='0, GPU One, 8192, 621.47, 12.0, gpu1\n1, GPU Two, 4096, 520.00, 8.0, gpu2'):
             self.assertEqual([c['ready'] for c in lab.detect()],[True,False])

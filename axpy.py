@@ -1,14 +1,17 @@
-import sys,json,statistics,platform
+import sys,json,statistics,platform,os
 from pathlib import Path
 import torch,triton,flag_blas
 from flag_blas.ops.level1.axpy import saxpy,daxpy
 
 out=Path(sys.argv[1])
+print('FlagBLAS loaded:',flag_blas.__file__,flush=True)
 torch.manual_seed(42)
 meta=dict(gpu=torch.cuda.get_device_name(),torch=torch.__version__,torch_cuda=torch.version.cuda,
           triton=triton.__version__,flag_blas='33195309435dbf73933c4f25553a5c498c2e4629',
           python=platform.python_version(),seed=42,operation='AXPY alpha=0.5 stride=1 vs torch.add_',
           warmup=10,samples=31,trials=5)
+if os.environ.get('LAB_AXPY_IMPORT_PATCH'):
+    meta['operation']+=' / '+os.environ['LAB_AXPY_IMPORT_PATCH']
 (out/'environment.json').write_text(json.dumps(meta))
 rows=[]
 def measure(fn):
