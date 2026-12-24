@@ -1,0 +1,226 @@
+{
+  "softmax": {
+    "library": "FlagGems",
+    "name": "Softmax",
+    "category": "归一化",
+    "description": "沿最后一维归一化，用于注意力权重和概率计算。",
+    "dtypes": [
+      "float32",
+      "float16"
+    ],
+    "shapes": [
+      [
+        128,
+        256
+      ],
+      [
+        1024,
+        1024
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "official_test": "tests/test_softmax.py::test_softmax",
+    "benchmark": "benchmark/test_softmax.py",
+    "source": "src/flag_gems/ops/softmax.py",
+    "verified": true
+  },
+  "relu": {
+    "library": "FlagGems",
+    "name": "ReLU",
+    "category": "激活函数",
+    "description": "逐元素取 max(x, 0)。",
+    "dtypes": [
+      "float32",
+      "float16"
+    ],
+    "shapes": [
+      [
+        128,
+        256
+      ],
+      [
+        1024,
+        1024
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "official_test": "tests/test_relu.py::test_relu",
+    "benchmark": "benchmark/test_relu.py",
+    "source": "src/flag_gems/ops/relu.py",
+    "verified": false
+  },
+  "gelu": {
+    "library": "FlagGems",
+    "name": "GELU",
+    "category": "激活函数",
+    "description": "常用于 Transformer 前馈层，本实验使用精确 GELU（approximate=none）。",
+    "dtypes": [
+      "float32",
+      "float16"
+    ],
+    "shapes": [
+      [
+        128,
+        256
+      ],
+      [
+        1024,
+        1024
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "official_test": "tests/test_gelu.py::test_gelu",
+    "benchmark": "benchmark/test_gelu.py",
+    "source": "src/flag_gems/ops/gelu.py",
+    "verified": false
+  },
+  "silu": {
+    "library": "FlagGems",
+    "name": "SiLU",
+    "category": "激活函数",
+    "description": "逐元素计算 x × sigmoid(x)。",
+    "dtypes": [
+      "float32",
+      "float16"
+    ],
+    "shapes": [
+      [
+        128,
+        256
+      ],
+      [
+        1024,
+        1024
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "official_test": "tests/test_silu.py::test_silu",
+    "benchmark": "benchmark/test_silu.py",
+    "source": "src/flag_gems/ops/silu.py",
+    "verified": false
+  },
+  "sigmoid": {
+    "library": "FlagGems",
+    "name": "Sigmoid",
+    "category": "激活函数",
+    "description": "将元素映射到 0 至 1。",
+    "dtypes": [
+      "float32",
+      "float16"
+    ],
+    "shapes": [
+      [
+        128,
+        256
+      ],
+      [
+        1024,
+        1024
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "official_test": "tests/test_sigmoid.py::test_sigmoid",
+    "benchmark": "benchmark/test_sigmoid.py",
+    "source": "src/flag_gems/ops/sigmoid.py",
+    "verified": false
+  },
+  "tanh": {
+    "library": "FlagGems",
+    "name": "Tanh",
+    "category": "激活函数",
+    "description": "双曲正切，逐元素输出。",
+    "dtypes": [
+      "float32",
+      "float16"
+    ],
+    "shapes": [
+      [
+        128,
+        256
+      ],
+      [
+        1024,
+        1024
+      ],
+      [
+        4096,
+        4096
+      ]
+    ],
+    "official_test": "tests/test_tanh.py::test_tanh",
+    "benchmark": "benchmark/test_tanh.py",
+    "source": "src/flag_gems/ops/tanh.py",
+    "verified": false
+  },
+  "mm": {
+    "library": "FlagGems",
+    "name": "MM",
+    "category": "矩阵运算",
+    "description": "矩阵乘法 A(M,K) × B(K,N)，本实验固定 N=512。",
+    "dtypes": [
+      "float32",
+      "float16"
+    ],
+    "shapes": [
+      [
+        128,
+        256
+      ],
+      [
+        512,
+        1024
+      ],
+      [
+        1024,
+        2048
+      ]
+    ],
+    "official_test": "tests/test_mm.py::test_mm",
+    "benchmark": "benchmark/test_mm.py",
+    "source": "src/flag_gems/ops/mm.py",
+    "verified": false
+  },
+  "axpy": {
+    "library": "FlagBLAS",
+    "name": "AXPY",
+    "category": "向量运算",
+    "description": "执行 y ← 0.5x + y；FP32 为 SAXPY，FP64 为 DAXPY。SM 12.0 使用临时兼容修改。",
+    "dtypes": [
+      "float32",
+      "float64"
+    ],
+    "shapes": [
+      [
+        1,
+        32768
+      ],
+      [
+        1,
+        1048576
+      ],
+      [
+        1,
+        16777216
+      ]
+    ],
+    "official_test": "tests/test_axpy.py",
+    "benchmark": "benchmark/test_axpy_perf.py",
+    "source": "src/flag_blas/ops/level1/axpy.py",
+    "verified": true
+  }
+}

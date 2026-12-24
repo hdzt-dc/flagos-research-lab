@@ -1,0 +1,77 @@
+import json, tempfile, tarfile, unittest
+from pathlib import Path
+from unittest.mock import patch
+import lab, environments as rt
+
+class Modes(unittest.TestCase):
+    def setUp(self):
+        temp=tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root=Path(temp.name)
+        self.card=dict(index='0',name='Offline test',cap='12.0',driver='620.0',uid='dummy',ready=True,memory=8192)
+
+    def test_selection(self):
+        for op in lab.CATALOG:
+            self.assertEqual(len(lab.selection(op)),6)
+            self.assertEqual(len(lab.selection(op,'all','2')),2)
+        self.assertEqual(lab.selection('softmax','float32','1'),{('torch.float32',1024,1024)})
+        for arg in [('float64','1'),('all','4'),('float16','-1')]:
+            with self.assertRaises(ValueError): lab.selection('softmax',*arg)
+
+    def test_invalid_digest_and_mismatched_profile(self):
+        b=self.root/'origin'
+        for name in ['runtime','source','env']: (b/name).mkdir(parents=True)
+        (b/'runtime/hello').write_text('test')
+        (b/'ready.json').write_text('{}')
+        (b/'bundle.json').write_text(json.dumps(rt.profile_for(True,False)))
+        tar=self.root/'lab.tar'
+        sha=rt.export_pack(b,tar)
+        dest=self.root/'local'
+        with self.assertRaises(ValueError): rt.restore(tar,'0'*64,dest,rt.profile_for(True,False))
+        with self.assertRaises(ValueError): rt.restore(tar,sha,dest,rt.profile_for(False,True))
+        self.assertFalse(dest.exists())
+        rt.restore(tar,sha,dest,rt.profile_for(True,False))
+        self.assertEqual((dest/'runtime/hello').read_text(),'test')
+        self.assertFalse((dest/'ready.json').exists())
+
+    def test_inspect_not_install(self):
+        with patch.object(lab,'HOME',self.root),patch('environments.inspect_python',return_value={'python':'3.12.6','packages':{'torch':rt.TORCH}}),patch('subprocess.Popen') as proc:
+            lab.lock.acquire()
+            lab.run('softmax',self.card,'all','all','repair','inspect')
+            self.assertFalse(lab.lock.locked())
+            self.assertIn('triton',lab.status['log'])
+            self.assertIn(rt.TORCH,lab.status['log'])
+            proc.assert_not_called()
+            self.assertFalse(list(self.root.iterdir()))
+
+    def test_driver_block_precedes_network(self):
+        card=dict(self.card,driver='535.2')
+        for m in rt.MODES:
+            with patch('environments.inspect_python',return_value={'python':'3.12.6','packages':{}}),patch('urllib.request.urlopen') as network:
+                with self.assertRaisesRegex(RuntimeError,'570'):
+                    rt.prepare(self.root,True,card,m,self.fail,{},self.fail)
+                network.assert_not_called()
+
+    def test_repair_plan(self):
+        self.assertEqual(rt.gaps({'torch':rt.TORCH,'triton':'2.1.1'},dict(torch=rt.TORCH,triton=rt.TRITON,numpy='')),dict(triton=rt.TRITON,numpy=''))
+
+    def test_modes_dispatch(self):
+        rows=[dict(flaggems_ms=0.007,speedup=1.)]
+        result=dict(env=dict(preparation=dict(mode='repair',action='reuse',seconds=2.8)),rows=rows)
+        with patch('environments.plan',return_value={'issues':[]}),patch('lab.run',return_value=result) as fake:
+            lab.lock.acquire()
+            lab.compare_modes('softmax',self.card,'float32','1','standard','ab')
+            self.assertEqual([c.args[4] for c in fake.call_args_list],['standard','repair','repair','standard'])
+            self.assertTrue(all(c.args[2:4]==('float32','1') for c in fake.call_args_list))
+            self.assertFalse(lab.lock.locked())
+            self.assertIn('ABBA',lab.status['message'])
+
+    def test_stop_on_failure(self):
+        with patch('environments.plan',return_value={'issues':[]}),patch('lab.run',return_value=None) as fake:
+            lab.lock.acquire()
+            lab.compare_modes('softmax',self.card,'float32','1','repair','ab')
+            self.assertEqual(fake.call_count,1)
+            self.assertFalse(lab.lock.locked())
+            self.assertNotIn('ABBA',lab.status['message'])
+
+if __name__=='__main__': unittest.main()

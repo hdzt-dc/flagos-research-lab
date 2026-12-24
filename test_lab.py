@@ -41,6 +41,8 @@ class Tests(unittest.TestCase):
                 self.assertEqual(request('/run/softmax/0','POST',headers)[0],400)
                 lab.cards=[dict(index='0',ready=True,uid='private')]
                 self.assertNotIn(b'private',request('/state')[1])
+                for path in ['/run/softmax/0/float32/1/invalid','/run/softmax/0/float32/98/repair','/ab/softmax/0/all/0/standard','/export/softmax/0/all/all/repair']:
+                    self.assertEqual(request(path,'POST',headers)[0],400)
                 with lab.lock:
                     self.assertEqual(request('/run/axpy/0','POST',headers)[0],409)
                 with patch('lab.run') as mock:

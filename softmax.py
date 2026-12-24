@@ -14,8 +14,15 @@ import flag_gems
 from triton.testing import do_bench
 
 results = Path(sys.argv[1])
-model_mode = sys.argv[2:] == ['mlp']
-kernel = 'silu' if model_mode else 'softmax'
+op = sys.argv[2] if len(sys.argv)>2 else 'softmax'
+catalog = json.loads((Path(__file__).parent/'catalog.json').read_text(encoding='utf8'))
+assert op in catalog and catalog[op]['library']=='FlagGems'
+spec = catalog[op]
+kernel = op
+dtype_choice = sys.argv[3] if len(sys.argv)>3 else 'all'
+shape_choice = sys.argv[4] if len(sys.argv)>4 else 'all'
+function = getattr(torch.nn.functional,op,None)
+torch.set_float32_matmul_precision('highest')
 torch.manual_seed(42)
 torch.cuda.manual_seed_all(42)
 metadata = {
@@ -29,21 +36,26 @@ metadata = {
     "warmup_ms": 25,
     "measurement_ms": 100,
     "trials": 5,
-    "operation": 'MLP 512-1024-512 / SiLU only / eager v1' if model_mode else 'forward softmax, dim=-1, eager, GPU timing',
+    "operation": 'forward softmax, dim=-1, eager, GPU timing' if op=='softmax' else 'MM C=A@B, N=512, TF32 disabled, eager v1' if op=='mm' else 'forward '+op+', eager v1',
 }
 (results / "environment.json").write_text(json.dumps(metadata, indent=2))
 print(json.dumps(metadata, indent=2))
 
 rows = []
-for dtype in (torch.float32, torch.float16):
-    if model_mode:
-        model = torch.nn.Sequential(torch.nn.Linear(512,1024), torch.nn.SiLU(),
-                                    torch.nn.Linear(1024,512)).to(device='cuda',dtype=dtype).eval()
-    shapes = ((32,512),(256,512),(2048,512)) if model_mode else ((128,256),(1024,1024),(4096,4096))
-    for shape in shapes:
+for dtype_name in spec['dtypes']:
+    if dtype_choice not in ('all',dtype_name): continue
+    dtype=getattr(torch,dtype_name)
+    for i,shape in enumerate(spec['shapes']):
+        if shape_choice not in ('all',str(i)): continue
+        # Reset for each shape: a subset gets exactly the same tensor as a full run.
+        torch.cuda.manual_seed_all(42)
         x = torch.randn(shape, dtype=dtype, device="cuda")
+        weight = torch.randn((shape[1],512),dtype=dtype,device='cuda') if op=='mm' else None
         def operation():
-            return model(x) if model_mode else torch.nn.functional.softmax(x, dim=-1)
+            if op=='mm': return torch.mm(x,weight)
+            if op=='softmax': return function(x,dim=-1)
+            if op=='gelu': return function(x,approximate='none')
+            return function(x)
 
         with torch.inference_mode():
             expected = operation()
@@ -61,7 +73,7 @@ for dtype in (torch.float32, torch.float16):
             finally:
                 logger.removeHandler(handler)
                 logger.setLevel(previous_level)
-            if ("GEMS "+kernel.upper()) not in stream.getvalue():
+            if not any(line.strip() in ("GEMS "+kernel.upper(),"GEMS "+kernel.upper()+" FORWARD") for line in stream.getvalue().splitlines()):
                 raise RuntimeError("Could not verify FlagGems dispatch")
             torch.testing.assert_close(actual, expected)
             max_abs = (actual.float() - expected.float()).abs().max().item()

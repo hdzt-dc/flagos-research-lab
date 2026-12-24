@@ -4,6 +4,8 @@ import torch,triton,flag_blas
 from flag_blas.ops.level1.axpy import saxpy,daxpy
 
 out=Path(sys.argv[1])
+dtype_choice=sys.argv[2] if len(sys.argv)>2 else 'all'
+shape_choice=sys.argv[3] if len(sys.argv)>3 else 'all' 
 print('FlagBLAS loaded:',flag_blas.__file__,flush=True)
 torch.manual_seed(42)
 meta=dict(gpu=torch.cuda.get_device_name(),torch=torch.__version__,torch_cuda=torch.version.cuda,
@@ -28,7 +30,10 @@ def measure(fn):
 
 with torch.inference_mode():
     for dtype,impl in [(torch.float32,saxpy),(torch.float64,daxpy)]:
-        for n in (32768,1048576,16777216):
+        if dtype_choice not in ('all',str(dtype).split('.')[-1]): continue
+        for i,n in enumerate((32768,1048576,16777216)):
+            if shape_choice not in ('all',str(i)): continue
+            torch.cuda.manual_seed_all(42)
             x=torch.randn(n,device='cuda',dtype=dtype)
             original=torch.randn_like(x)
             y=original.clone()
