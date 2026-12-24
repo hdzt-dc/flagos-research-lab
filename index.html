@@ -1,128 +1,307 @@
-<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>FlagOS Research Lab</title>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FlagOS Lab · 算子实验台</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f6f6;color:#132935;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}header{background:#112934;color:white}main,header div{width:min(1120px,94%);margin:auto}header div,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header div{height:66px;font-size:18px}header i{display:inline-block;width:24px;height:23px;background:repeating-linear-gradient(90deg,#70e5be 0 5px,transparent 5px 9px);transform:skew(-16deg)}small{font-size:13px;color:#506572}header small{margin-left:auto;color:#94e4ce}h1{font-size:28px;margin:28px 0 14px}h2{font-size:19px;margin:0 auto 0 0}section,article{background:white;border:1px solid #d9e3e4;border-radius:14px;padding:22px;margin-bottom:18px}article{border:0;background:#e2efeb}button,select,label{font:inherit;border:1px solid #ccdadc;border-radius:8px;padding:8px 13px;background:white;color:inherit;max-width:100%;cursor:pointer}button:hover,label:hover{border-color:#048975}button:disabled{opacity:.55;cursor:default}#go{background:#006b5b;color:white;border:0;font-weight:bold;padding:11px 23px;margin-left:auto}p{margin:12px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:230px;overflow:auto;background:#142d38;color:#ccf3ea;padding:12px;border-radius:8px}pre:empty{display:none}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{padding:11px;border-bottom:1px solid #e4ebeb}th{font-weight:500;font-size:13px;background:#f3f7f7}td:first-child,th:first-child{text-align:left}b{color:#007361}strong{color:#99451e}.track{display:inline-block;width:92px;background:#ecf1f2;vertical-align:middle;margin-right:10px}.track i{display:block;height:9px}summary{cursor:pointer;margin-top:12px}#note{color:#98512b}#device{font-weight:600}footer{padding-bottom:25px}a{color:#03675f}
-#choices{margin-bottom:18px}#choices button{flex:1;min-width:190px;text-align:left;font-weight:600;padding:15px}#choices button[aria-pressed=true]{background:#e2f5ef;border-color:#008777;color:#006351}#repo{font-size:13px}#info{font-weight:600}#msg{color:#07594a}#log{max-height:140px}.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.modes label{display:block;padding:16px}.modes label:has(:checked){border-color:#16856f;background:#effaf6}.modes small{display:block;padding:4px 0 0 23px}#detail{color:#385163}#metric{margin-top:14px;color:#006755}#go{margin-left:0}#actions{border-top:1px solid #e1ebec;padding-top:14px}.sep{margin-top:18px}#log{max-height:280px}#pick,#compare{max-width:100%}@media(max-width:700px){.modes{grid-template-columns:1fr}section{padding:15px}h1{font-size:24px}}</style>
-<header><div><i></i><b style="color:white">FlagOS Research Lab</b><small>GitHub 源码　/　本机运行</small></div></header>
-<main><h1>实验中心</h1>
-<article><div class=row><select id=device aria-label="计算设备"></select><span id=spec></span></div><div id=note></div></article>
-<section>
-<h2>选择实验</h2>
-<div class=row><label>算子库 <select id=library aria-label="算子库"><option>FlagGems</option><option>FlagBLAS</option></select></label>
-<label>算子 <select id=op aria-label="算子"></select></label>
-<label>精度 <select id=dtype><option value=all>全部</option></select></label>
-<label>输入规模 <select id=shape><option value=all>全部</option></select></label>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#15223b;font:14px/1.6 'Segoe UI','Microsoft YaHei',system-ui,sans-serif;font-variant-numeric:tabular-nums;--ink:#182441;--muted:#596981;--edge:#dce3ed;--primary:#2858ce;--mint:#087764;--am:#9c5216}
+header{border-bottom:1px solid var(--edge);background:white}main,header>div{width:min(1256px,94vw);margin:auto}header>div,.line,nav,.brand,.legend,.buttons,summary{display:flex;align-items:center;gap:12px}header>div{height:68px;gap:52px}.brand{font:bold 21px Arial;letter-spacing:-.6px}.brand svg{height:32px}nav{gap:24px;height:100%}nav button{border:0;border-radius:0;height:100%;padding:0 3px;color:var(--muted);font-weight:550;border-bottom:3px solid transparent}nav button.active{color:var(--primary);border-bottom-color:currentColor}.push{margin-left:auto}h1,h2,h3,p{margin:0}h1{font-size:25px;letter-spacing:-.5px}h2{font-size:18px}h3{font-size:15px}small,.muted{font-size:13px;color:var(--muted)}.eyebrow{font-size:13px;font-weight:600;line-height:1.6;color:var(--muted)}.line,.buttons{flex-wrap:wrap}.pagehead{margin:23px 0 16px}.pill{font-size:12px;font-weight:600;color:var(--mint);background:#e3f5ec;padding:4px 10px;border-radius:6px;display:inline-flex;align-items:center;gap:6px}.amber{color:var(--am);background:#fff2dd}.blue{color:#2656b4;background:#eaf1ff}.dot{height:7px;width:7px;background:currentColor;border-radius:50%}
+button,select,.btn{font:inherit;border:1px solid #ccd6e4;border-radius:8px;padding:8px 13px;background:white;color:var(--ink);cursor:pointer;max-width:100%}button:hover,.btn:hover{border-color:var(--primary);color:var(--primary)}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #84aeff}button.primary{background:var(--primary);color:white;border-color:transparent;font-weight:650;min-height:44px}button.primary:hover{background:#1446bb}button.link{color:var(--primary);border:0;background:none;padding:3px 0;font-weight:600}a{color:var(--primary);text-decoration:none}a:hover,button.link:hover{text-decoration:underline}
+[hidden]{display:none!important}.panel{background:white;border:1px solid var(--edge);border-radius:14px;padding:22px 24px;box-shadow:0 2px 3px #18244103;min-width:0}.layout{display:grid;grid-template-columns:minmax(344px, .85fr) minmax(0,1.75fr);gap:18px;align-items:start}.stack{display:grid;gap:16px;min-width:0}.machine{display:grid;grid-template-columns:1.42fr .75fr 1fr;align-items:center;padding:16px 21px;margin-bottom:18px}.machine>div{padding:0 20px;border-right:1px solid var(--edge);min-width:0}.machine>div:first-child{padding-left:0}.machine>div:last-child{border:none;padding-right:0}.machine b{display:block;font-size:16px;line-height:1.5;margin:3px 0}.machine select{font-weight:650;font-size:16px;border:0;padding:2px 0;width:100%;margin:2px 0}.machine small{display:block}.machine svg{width:16px;vertical-align:-3px;margin-right:6px}
+form label,fieldset legend{font-weight:600;display:block;margin:14px 0 6px}select{min-width:0;width:100%;height:41px}fieldset{padding:0;border:0;margin:0;min-width:0}fieldset legend{padding:0;margin:0 0 7px}.two{display:grid;grid-template-columns:1fr 1.45fr;gap:12px}.seg{display:flex;gap:5px;padding:4px;border-radius:9px;background:#eef2f7}.seg button{flex:1;padding:6px 5px;background:transparent;border-color:transparent;font-weight:600;color:var(--muted)}.seg button.active{background:white;color:var(--primary);box-shadow:0 1px 4px #1127521c;border-color:#d9e2f0}.divider{height:1px;background:var(--edge);margin:18px 0 15px}.option{position:relative;font-weight:400;display:flex;align-items:flex-start;gap:9px;margin:9px 0;padding:11px 12px;border:1px solid var(--edge);border-radius:10px;cursor:pointer}.option:has(:checked){background:#f4f8ff;border-color:#406fdf}.option input{accent-color:var(--primary);margin:5px 0 0;flex-shrink:0}.option small{display:block;margin-top:2px}.option b{font-size:14px}.full{width:100%;margin:14px 0 5px}.helper{font-size:13px;margin:8px 0;color:var(--muted)}details>summary{cursor:pointer;font-weight:550;margin:11px 0 4px;justify-content:space-between}summary:after{content:'＋';font-size:16px;color:var(--muted)}details[open]>summary:after{content:'−'}details p{margin:7px 0}summary::-webkit-details-marker{display:none}
+#configTitle{font-size:18px}.health{display:grid;grid-template-columns:repeat(4,1fr);margin-top:16px;gap:12px}.health>div{padding:10px 12px;border-radius:8px;background:#f5f7fa;min-width:0}.health b{display:block;font-size:14px;margin-top:4px;overflow-wrap:anywhere}.ok{color:var(--mint)}.warn{color:var(--am)}.notice{background:#f0f5ff;padding:11px 14px;color:#244c97;border-radius:8px;font-size:13px;margin-top:13px;white-space:pre-line;overflow-wrap:anywhere}.notice.bad{background:#fff5e7;color:#8a4918}.bad b{color:#8a4918}
+.steps{display:flex;gap:8px;margin:16px 0 12px}.steps>div{flex:1;min-width:0;line-height:1.5;font-size:13px;color:var(--muted)}.steps i{display:block;height:5px;background:#e7ebf2;margin-bottom:8px;border-radius:4px}.steps .past i{background:#168670}.steps .now i{background:#3765da}.steps .now{color:#2858ce;font-weight:650}.steps .failed i{background:#c66826}pre{border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:245px;overflow:auto;background:#14223b;color:#dbe6f9;padding:14px;font:13px/1.65 Consolas,monospace}#status{font-weight:600;overflow-wrap:anywhere}
+.result-title{font-size:20px}.kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin:20px 0}.kpis>div{border-right:1px solid var(--edge)}.kpis>div:last-child{border:0}.kpis b{display:block;font-size:clamp(21px,2vw,30px);letter-spacing:-.6px;font-weight:650;line-height:1.5}.kpis em{font-size:14px;font-weight:500;font-style:normal;margin-left:3px}.legend{font-size:12px;color:#40506a;flex-wrap:wrap;gap:15px}.legend span:before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:#a7b9d3}.legend span:last-child:before{background:#3766d7}
+#bars{margin:10px -10px}.group{display:grid;grid-template-columns:minmax(105px,1.1fr) 3.5fr 75px;align-items:center;width:100%;padding:10px;gap:13px;text-align:left;border:1px solid transparent;background:white}.group.selected{background:#f3f7ff;border-color:#deE7fc}.pair{display:grid;gap:5px}.rail{display:flex;align-items:center;gap:10px;font-size:12px}.scale{flex:1}.bar{height:10px;background:#a7b9d3;border-radius:0 3px 3px 0}.bar.fg{background:#3766d7}.rail span{min-width:72px;text-align:right;color:#3b4963}.group>strong{text-align:right}.group small{display:block}.metric{padding:13px 0;display:flex;align-items:center;gap:14px;border-bottom:1px solid #ecf0f6}.metric:last-child{border:0}.metric .push{text-align:right}.scroller{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:13px}th,td{padding:10px;border-bottom:1px solid #e5ebf4}th{font-weight:600;background:#f4f7fb}td:first-child,th:first-child{text-align:left}.tabs{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tabs button{font-size:13px}.tabs .active{color:var(--primary);background:#eef4ff;border-color:#cad9ff}
+#saved .panel,#devices .panel{margin-bottom:16px}#saved select{width:auto}footer{font-size:12px;color:var(--muted);margin:22px 0 28px}.foot{display:flex;gap:16px;flex-wrap:wrap}dialog{border:1px solid var(--edge);border-radius:16px;max-width:min(510px,92vw);color:var(--ink);padding:25px;box-shadow:0 14px 90px #0f193337}dialog::backdrop{background:#0b1c385c}dialog p{margin:14px 0;white-space:pre-line}dialog .buttons{justify-content:flex-end}.historyRow{display:flex;gap:15px;flex-wrap:wrap;align-items:center;padding:15px 0;border-bottom:1px solid var(--edge)}.historyRow:last-child{border:0}.historyRow p{flex:1;min-width:200px}.empty{padding:22px;background:#f7f9fc;border-radius:10px;text-align:center;margin-top:16px}#log:empty{display:none}#planText{line-height:1.8}.devicegrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.devicegrid>section{min-width:0}
+@media(max-width:1000px){.layout{grid-template-columns:332px minmax(0,1fr)}.panel{padding:17px}.health{grid-template-columns:1fr 1fr}.machine{grid-template-columns:1.4fr 1fr 1fr}.machine>div{padding:0 12px}.group{grid-template-columns:92px 1fr 55px;gap:6px}.kpis{gap:8px}.kpis b{font-size:21px}header>div{gap:24px}}
+@media(max-width:790px){.layout,.devicegrid{grid-template-columns:1fr}.machine{grid-template-columns:1fr 1fr;gap:15px}.machine>div:first-child{grid-column:1/-1;border:0}.machine>div{padding:0}.machine>div:last-child{padding-left:10px}header>div{gap:18px;flex-wrap:wrap;height:auto;padding-top:12px}nav{order:3;width:100%;height:42px}h1{font-size:22px}.pagehead{margin:14px 0}.kpis{gap:8px}.kpis b{font-size:19px}.kpis small{font-size:12px}.group{grid-template-columns:85px 1fr 53px}.rail span{min-width:52px}.group small{font-size:11px}.panel{padding:15px}.steps>div{font-size:12px}.rowName{font-size:12px}.brand{font-size:18px}}
+</style></head>
+<body>
+<header><div><div class=brand><svg viewBox="0 0 36 36" fill="none" aria-hidden=true><rect width="36" height="36" rx="10" fill="#2858ce"/><path d="M10 27V9H27L23 15H10M10 20H21L18 24H10" stroke="white" stroke-width="2.6" stroke-linejoin="round"/></svg>FlagOS Lab</div>
+<nav><button class=active id=deskTab>实验台</button><button id=savedTab>实验记录</button><button id=devicesTab>设备检测</button></nav>
+<span class="push pill" id=connection>连接本机中</span></div></header>
+<main>
+<div class="pagehead line"><h1 id=heading>算子实验</h1><button class="push link" id=guide>使用说明</button></div>
+<div class="panel machine">
+<div><span class=eyebrow>计算设备</span><select id=device aria-label="选择显卡"></select><small id=host>正在读取系统信息…</small></div>
+<div><span class=eyebrow>显卡显存 · 总量</span><b id=vram>读取中</b><small id=driver></small></div>
+<div><span class=eyebrow id=driveTitle>实验所在盘 · 可用磁盘空间</span><b id=space>正在检测</b><small id=storageInfo></small></div>
 </div>
-<div class=row><a id=repo target="_blank" rel="noopener"></a><a id=official target="_blank" rel="noopener">官方正确性测试</a><a id=benchmark target="_blank" rel="noopener">官方 Benchmark</a></div>
-<p id=desc></p>
-<h2 class=sep>运行环境</h2>
-<div class=modes>
-<label><input type=radio name=mode id=standard value=standard checked> <b>标准环境包</b><small>已有可信包时，离线解包并调用本机 GPU。没有包时，首次需在线制作，之后可复用或导出。</small></label>
-<label><input type=radio name=mode id=repair value=repair> <b>检测并补齐</b><small>检查已有的 Linux Python 3.12，在独立目录补装所需依赖，保留原环境。</small></label>
-</div>
-<p id=detail></p>
-<div class=row id=actions><button id=inspect>仅检测</button><button id=prepare disabled>准备并验证</button><button id=export disabled>导出标准包</button><button id=ab disabled>两种模式对比</button><button id=go disabled>运行实验 →</button></div>
-<small>选择单一精度和输入规模后可做两种模式对比。交替运行 4 次，分别记录准备时间与算子耗时。</small><p id=metric></p><small>准备或运行可能下载数 GB，并执行第三方代码。不会自动修改驱动或系统设置。只使用所选显卡，结果保存在本机。</small><p id=msg></p><pre id=log></pre></section>
-<section><div class=row><h2>实验记录</h2><label>导入 JSON<input hidden type=file accept=".json" id=file></label><button id=save>导出 JSON</button></div>
-<p class=row><select aria-label="当前记录" id=pick></select><select aria-label="对照记录" id=compare></select></p>
-<p id=info></p><div style="overflow:auto"><table><thead id=head></thead><tbody id=body></tbody></table></div>
-<p><small>加速比 = 本机 PyTorch 耗时 ÷ 算子库耗时。大于 1 表示算子库更快。各列耗时单位为微秒（μs）。</small></p>
-<details><summary>环境与逐轮计时</summary><pre id=raw></pre></details></section>
-<footer><small>独立实验工具 · 结果仅保存在本机　</small><a href="https://github.com/flagos-ai/FlagGems/tree/v5.4.0">FlagGems 源码</a>　<a href="https://github.com/flagos-ai/FlagBLAS/tree/33195309435dbf73933c4f25553a5c498c2e4629">FlagBLAS 源码</a></footer></main>
+<div id=desk class=layout>
+<section class=panel>
+<h2 id=configTitle>实验配置</h2>
+<form id=config>
+<label>算子库</label><div class=seg><button type=button class=active id=gems>FlagGems</button><button type=button id=blas>FlagBLAS</button></div>
+<label for=op>算子</label><select id=op></select>
+<p id=description class=helper></p>
+<div class=two><div><label for=dtype>数据精度</label><select id=dtype></select></div><div><label for=shape>输入规模</label><select id=shape></select></div></div>
+<div class=divider></div>
+<fieldset><legend>怎样准备环境？</legend>
+<label class=option><input name=mode type=radio id=repair checked><span><b>复用并补齐</b><small>沿用兼容的 Python 包，缺少的装进独立目录。</small></span></label>
+<label class=option><input name=mode type=radio id=standard><span><b>标准环境包</b><small>使用可信的预配包；没有包时首次联网构建。</small></span></label></fieldset>
+<details><summary>更多选项</summary><label for=task>实验方式</label><select id=task><option value=run>单次实验</option><option value=ab>对比两种环境 · 交替运行 4 轮</option><option value=prepare>只准备环境，验证后停止</option><option value=export>验证并导出标准包</option></select>
+<p class=helper id=taskHelp></p><div class=foot><a id=src target=_blank rel=noopener>算子源码 ↗</a><a id=official target=_blank rel=noopener>官方测试 ↗</a><a id=bench target=_blank rel=noopener>上游跑分 ↗</a></div></details>
+<button class="primary full" type=submit id=go disabled>检查中…</button>
+<small id=cost></small>
+</form></section>
+<div class=stack>
+<section class=panel id=environment>
+<div class=line><h2>环境检查</h2><span id=modeTag class="pill blue">读取中</span><button id=refresh class="link push">重新检测</button></div>
+<div id=health class=health></div><div id=alert class=notice hidden></div>
+<details id=more><summary>依赖版本与存储位置</summary><div id=packages></div><p class=helper id=location></p></details>
+</section>
+<section class=panel id=progress hidden>
+<div class=line><h2 id=job>正在运行</h2><span class=push id=elapsed></span></div>
+<div id=steps class=steps></div><p id=status role=status></p><p id=advice class=helper></p>
+<div id=rounds class=scroller></div>
+<details id=detailLog><summary>技术日志</summary><pre id=log></pre></details></section>
+<section class=panel id=result>
+<div class=line><h2 class=result-title id=resultTitle>实验结果</h2><span id=source class="pill amber">示例</span><button class="push link" id=replay>复用参数 ↗</button></div>
+<p class=helper id=where></p>
+<div id=blank class=empty hidden></div>
+<div id=chart>
+<div class=kpis id=stats></div>
+<div class=line><h3>单次耗时 <small>μs · 越短越好</small></h3><div class="legend push"><span>PyTorch</span><span id=libname>FlagGems</span></div></div>
+<div id=bars></div>
+<p class=helper id=interpret></p>
+<details><summary>精度误差与逐轮计时</summary><div class=scroller id=rawtable></div><p class=helper id=accuracy></p></details>
+<details><summary>复现实验参数</summary><div id=recipe></div></details>
+<div class=divider></div><div class=buttons><button id=repeat>按此配置再跑一次</button><button id=save>导出结果 JSON</button><button id=back class="link push" hidden>回到当前选择</button></div>
+<div id=prior></div></div></section>
+</div></div>
+<section id=saved hidden><div class=panel><div class=line><h2>运行历史</h2><button id=import class=push>导入记录</button><input id=file type=file hidden accept=".json"></div><div id=historyList></div></div><div class=panel><h2>随附历史示例</h2><p class=helper>这些是此前保存的实验数据，不是这次运行的成绩。</p><div id=sampleList></div></div></section>
+<section id=devices hidden><div class=devicegrid>
+<section class=panel><h2>本机存储</h2><div id=disks></div><div id=limits class=notice></div></section>
+<section class=panel><div class=line><h2>显卡数据读写</h2><span id=probeTag class="pill blue">未检测</span></div><p class=helper>通过两种临时环境把 1 MiB 数据写入显存再读回。只验证数据传输，不代表算子性能。需要 Windows Python。</p>
+<div id=probeResult></div><button id=probe class="primary full">开始显卡自检</button><p class=helper>只在临时目录操作，不联网，结束后自动清理。请预留约 1 GiB。</p></section></div>
+<div class=panel><h2>运行条件</h2><div id=issues></div></div></section>
+<footer class=foot><span>FlagOS Lab · 独立研究工具</span><span>仅本机运行</span><span class=push>结果默认保存在本机，不自动上传</span></footer></main>
+<dialog id=modal><h2 id=modalTitle></h2><p id=question></p><div class=buttons><button id=cancel>返回</button><button class=primary id=confirm>确认运行</button></div></dialog>
 <script>
-const $=id=>document.getElementById(id),get=async path=>(await fetch(path)).json()
-let catalog={},allRecords=[],records=[],external=[],cards=[],busy=false,first=true
-function hardware(){
- const c=cards[$('device').selectedIndex]
- $('spec').textContent=c?c.memory+' MiB　·　驱动 '+c.driver+'　·　计算能力 '+c.cap:''
- $('note').textContent=c?.ready?'硬件初筛通过，运行时检查 CUDA 和算子库。':'仅查看记录。运行需要 Linux 或 WSL2 Ubuntu、可用的 NVIDIA 驱动和受支持的 GPU。'
- const blocked=busy||!c?.ready||!catalog[$('op').value]
- for(const id of ['go','prepare','export','ab'])$(id).disabled=blocked
- $('inspect').disabled=busy
- $('ab').disabled=blocked||$('dtype').value==='all'||$('shape').value==='all'
- $('ab').title='选定一种精度和输入规模后，在同一张卡上交替运行四次'
- $('export').hidden=$('repair').checked
- $('detail').textContent=$('standard').checked?'未随软件附带完整 GPU 包。首次在线制作可能需要十几 GB 磁盘空间，已有缓存时优先复用。':'点击「仅检测」查看已有版本、缺失组件和不兼容项。缺少 CUDA 版 PyTorch 时仍需较大下载量。'
- for(const id of ['device','library','op','dtype','shape','standard','repair'])$(id).disabled=busy
+
+const $=id=>document.getElementById(id),txt=(id,v)=>$(id).textContent=v
+const ui=(tag,klass='',s)=>{const el=document.createElement(tag);if(klass)el.className=klass;if(s!==undefined)el.textContent=s;return el}
+const get=async path=>{let r=await fetch(path);if(!r.ok)throw Error(String(r.status));return r.json()}
+const gib=b=>b==null?'未确认':(b/1073741824).toFixed(1)+' GiB'
+const modeName=k=>({standard:'标准环境包',repair:'复用并补齐',offline:'预装环境'}[k]||'历史环境')
+const prepLabel=k=>({build:'首次构建',repair:'补装',unpack:'解包',reuse:'复用',cache:'再次使用',legacy:'预装'}[k]||'准备')
+const prec=v=>String(v).replace('torch.','').replace('float','FP').replace('all','全部精度')
+const dims=(op,x,y)=>op==='axpy'?'N = '+y.toLocaleString():op==='mm'?x+' × '+y+' × 512':x+' × '+y
+const timing=t=>t.flaggems_ms??t.flagblas_ms
+const us=t=>(t*1000).toFixed(t>.1?1:2)
+const timeStamp=r=>String(r.env.date||'').replace(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2}).*/,'$1-$2-$3 $4:$5:$6')
+function metric(root,k,v,cls=''){
+ const item=ui('div');item.append(ui('small','',k),ui('b',cls,v));root.append(item)
 }
-function choices(op){
- const lib=$('library').value
- $('op').replaceChildren(...Object.entries(catalog).filter(([k,v])=>v.library===lib).map(([k,v])=>new Option(v.category+' / '+v.name+(v.verified?'':' · 待实测'),k)))
- if(op&&catalog[op]?.library===lib)$('op').value=op
- desc();fill()
+function entry(root,k,v,cls=''){
+ const item=ui('div','metric');item.append(ui('span','',k),ui('b','push '+cls,v));root.append(item)
 }
-function desc(){
- const k=$('op').value,v=catalog[k]
- if(!v)return
- const base=document.querySelectorAll('footer a')[v.library==='FlagBLAS'?1:0].href
- $('repo').href=base+'/'+v.source
- $('repo').textContent=v.library+' / '+v.name+' 源码 ↗'
- $('official').href=base+'/'+v.official_test.split('::')[0]
- $('benchmark').href=base+'/'+v.benchmark
- $('desc').textContent=v.description+' '+(v.verified?'有随附历史记录，非本次运行。':'官方源码及测试存在；本平台尚未完成 GPU 实测。')
- $('dtype').replaceChildren(new Option('全部','all'),...v.dtypes.map(d=>new Option(d.replace('float','FP'),d)))
- $('shape').replaceChildren(new Option('全部','all'),...v.shapes.map(([m,n],i)=>new Option(k==='axpy'?n.toLocaleString():k==='mm'?'M='+m+' K='+n+' N=512':m+' × '+n,String(i))))
- $('go').textContent='运行 '+v.name+' →';resetPlan()
+function table(id,heads,rows){
+ const root=$(id),t=ui('table'),h=t.createTHead().insertRow(),body=t.createTBody()
+ for(const x of heads)h.append(ui('th','',x))
+ for(const row of rows){const tr=body.insertRow();for(const x of row)tr.insertCell().textContent=x}
+ root.replaceChildren(t)
 }
-$('library').onchange=()=>choices()
-$('op').onchange=()=>{desc();fill()}
-$('dtype').onchange=$('shape').onchange=hardware
-function resetPlan(){if(!busy){$('msg').textContent='';$('log').textContent=''}hardware()}
-$('device').onchange=$('standard').onchange=$('repair').onchange=resetPlan
-const title=r=>(external.includes(r)?'导入 · ':r.env.sample?'随附实测 · ':r.env.date?'已保存 · ':'历史样例 · ')+r.op+' · '+r.rows.length+' 组 · '+({standard:'标准',repair:'补齐'}[r.env.preparation?.mode]||'历史')+' · '+r.env.gpu+' · '+(r.env.date||'随附样例，非本次运行')
-function fill(){
- records=allRecords.filter(r=>r.op===$('op').value)
- $('save').disabled=!records.length
- $('compare').replaceChildren()
- if(!records.length){
-  $('metric').textContent=''
-  $('pick').replaceChildren(new Option('暂无记录'))
-  for(const id of ['head','body','raw','metric'])$(id).replaceChildren()
-  $('info').textContent='运行后这里会显示与 PyTorch 的逐项对照，也可以导入已有 JSON。'
-  return
+let catalog={},host={},report,historyRows=[],examples=[],imports=[],current,row,origin='',serial=0,waiting=false,modeChanged=false,prevJob='',shown='',timer=null,probe=null
+const op=()=>$('op').value,spec=()=>catalog[op()],card=()=>host.cards?.find(c=>c.index===$('device').value),mode=()=>$('standard').checked?'standard':'repair'
+function page(name){
+ for(const k of ['desk','saved','devices']){$(k).hidden=k!==name;$(k+'Tab').classList.toggle('active',k===name)}
+ txt('heading',{desk:'算子实验',saved:'实验记录',devices:'设备检测'}[name])
+ window.scrollTo({top:0})
+}
+for(const k of ['desk','saved','devices'])$(k+'Tab').onclick=()=>page(k)
+function choose(lib,which){
+ for(const [id,n] of [['gems','FlagGems'],['blas','FlagBLAS']]){
+   $(id).classList.toggle('active',lib===n);$(id).setAttribute('aria-pressed',lib===n)
  }
- $('pick').replaceChildren(...records.map((r,i)=>new Option(title(r),i)))
- pair()
+ $('op').replaceChildren(...Object.entries(catalog).filter(([_,v])=>v.library===lib).map(([k,v])=>new Option(v.name+' · '+v.category,k)))
+ if(catalog[which]?.library===lib)$('op').value=which
+ inputs()
 }
+function inputs(){
+ const v=spec()
+ $('dtype').replaceChildren(...v.dtypes.map(s=>new Option(prec(s),s)),new Option('全部','all'))
+ $('shape').replaceChildren(...v.shapes.map(([a,b],i)=>new Option(dims(op(),a,b),String(i))),new Option('全部','all'))
+ $('shape').value='1'
+ txt('description',v.description+(v.verified?'':' 尚未在本工具中完成 GPU 实测。'))
+ const url='https://github.com/flagos-ai/'+v.library+'/tree/'+(op()==='axpy'?'33195309435dbf73933c4f25553a5c498c2e4629':'v5.4.0')+'/'
+ $('src').href=url+v.source;$('official').href=url+v.official_test.split('::')[0];$('bench').href=url+v.benchmark
+}
+function setupDevice(){
+ const slot=$('device').value,cards=host.cards||[]
+ $('device').replaceChildren(...(cards.length?cards.map(c=>new Option(c.name+(cards.length>1?' #'+c.index:''),c.index)):[new Option('未发现 NVIDIA 显卡','none')]))
+ if(cards.some(c=>c.index===slot))$('device').value=slot
+ const c=card()
+ txt('vram',c?(c.memory/1024).toFixed(2)+' GiB':'无法读取')
+ txt('driver',c?'计算能力 '+c.cap+' · 驱动 '+c.driver:'请检查驱动')
+ txt('host',host.wsl?'Ubuntu · WSL 2':host.os==='Windows'?'Windows · 诊断模式':'Linux · 本机计算')
+}
+function space(d){
+ const b=d.host
+ txt('driveTitle',b?(b.volume+' '+(d.kind==='wsl'?'· WSL 所在盘':'· 实验盘')+' · 可用磁盘空间'):'Windows 宿主盘 · 可用磁盘空间')
+ txt('space',b?gib(b.available):'未确认')
+ txt('storageInfo',b?'总容量 '+gib(b.size)+' · 不含其他盘':'无法定位 Ubuntu 虚拟磁盘所在盘')
+ $('disks').replaceChildren()
+ if(b){entry($('disks'),'实验所在盘',b.volume);entry($('disks'),'该盘总容量',gib(b.size));entry($('disks'),'该盘可用空间',gib(b.available))}
+ else entry($('disks'),'Ubuntu 所在 Windows 盘','未确认','warn')
+ if(d.kind==='wsl'){
+  entry($('disks'),'WSL 文件系统剩余额度',gib(d.free));entry($('disks'),'WSL 文件系统总额度',gib(d.total))
+ }
+ entry($('disks'),'空间初筛上限',gib(d.usable))
+ txt('limits',d.kind==='wsl'?'Ubuntu 的虚拟磁盘按需增长。WSL 剩余额度不是 Windows 硬盘剩余空间。'+(b?'检查时取两者较小值，实际还需为临时文件留空间。':'无法核对时，请在 Windows 的“此电脑”确认存放 Ubuntu 的硬盘。'):'这里是实验目录所在盘的磁盘空间。显存供 GPU 计算使用，系统内存供正在运行的程序使用。')
+}
+function readiness(){
+ const blocked=!!(waiting||host.busy||!report||!card()?.ready||report.issues.length)
+ const task=$('task').value
+ const multi=task==='ab'&&[$('dtype').value,$('shape').value].includes('all')
+ $('go').disabled=blocked||multi
+ $('go').textContent=host.busy?'正在运行…':!report?'检查中…':multi?'对比需选定一个精度和规模':blocked?'查看检测建议':({prepare:'准备并验证',export:'验证并导出标准包',ab:'开始四轮对比',run:'运行 '+spec().name+'  →'})[task]
+ for(const id of ['device','op','dtype','shape','standard','repair','task','gems','blas','refresh','probe','repeat','replay','file','import'])$(id).disabled=!!host.busy||waiting
+ $('probe').disabled||=!host.transfer
+ $('go').title=blocked?'先处理环境检查中的问题':''
+}
+function displayReport(r){
+ report=r;space(r.disk)
+ const standard=mode()==='standard',p=r.packages||[],pkg=k=>p.find(x=>x.label===k),c=card()
+ const miss=p.filter(x=>x.ok===false),existing=p.filter(x=>x.ok===true)
+ const envStatus=standard?(r.cached?'已缓存，需复验':r.details.some(t=>t.includes('离线解包'))?'待解包':'首次制作'):r.cached?'已有补充目录':miss.length?'有 '+miss.length+' 项待处理':'待导入验证'
+ txt('modeTag',modeName(mode())+' · '+envStatus)
+ $('health').replaceChildren()
+ metric($('health'),'运行系统',host.wsl?'WSL 2 · Ubuntu':host.os,host.os==='Linux'?'ok':'warn')
+ metric($('health'),'显卡驱动',c?c.driver:'未识别',c&&+c.driver.split('.')[0]>=570?'ok':'warn')
+ for(const [k,label] of [['torch','PyTorch'],['triton','Triton']]){
+   const rec=pkg(k)
+   metric($('health'),label,runtimeOK&&runtimeOK.mode===mode()?rec?.need:standard?(r.cached?'待验证':'目标 '+(rec?.need||'待核验')):rec?.installed||'未找到',rec?.ok?'ok':rec?.ok===false?'warn':'')
+ }
+ const issues=r.issues||[],problems=issues.length
+ let info=[]
+ if(problems){
+    info=issues.slice()
+    if(host.os==='Windows')info.push('可先到「设备检测」做显卡自检，或查看已有实验。请确认 Ubuntu 可以正常打开后重启平台。')
+    else if(!standard&&issues.some(x=>x.includes('3.12')))info.push('可以改选“标准环境包”，无需改动原来的 Python。')
+ }else if(runtimeOK?.mode===mode()) info.push('已实际导入所选算子库，并通过 CUDA 张量计算检查。')
+ else if(standard)info.push(r.details[0]||'运行前会在独立目录中准备 Python 和算子库。')
+ else if(miss.length)info.push('可复用 '+existing.length+' 项，待补齐或调整：'+miss.map(x=>x.label).join('、')+'。')
+ else info.push('检测到已有组件。运行前会实际调用 CUDA 并导入算子库。')
+ if(!r.disk.host&&r.disk.kind==='wsl')info.push('宿主盘可用空间未确认。下载前请在 Windows 核对。')
+ txt('alert',info.join('\n'));$('alert').hidden=!info.length;$('alert').className='notice'+(problems?' bad':'')
+ $('packages').replaceChildren()
+ for(const p0 of p)entry($('packages'),p0.label,(p0.installed|| (standard?'需要':'缺失'))+(p0.need&&p0.installed!==p0.need?' → '+p0.need:''),p0.ok===true?'ok':p0.ok===false?'warn':'')
+ for(const detail of r.details||[])if(!p.some(x=>detail.startsWith(x.label+'：')))$('packages').append(ui('p','helper',detail))
+ txt('location','实验目录：~/.flagos-lab/ · '+(r.key||'')+'。仅检测不会安装依赖。'+(standard?'当前下载包不含完整 GPU 环境。':'Python 版本不兼容时，原环境不变。'))
+ $('issues').replaceChildren()
+ entry($('issues'),'启动系统',host.wsl?'Ubuntu / WSL 2':host.os)
+ entry($('issues'),'算子环境',modeName(mode()))
+ entry($('issues'),'显卡名称',c?.name||'未识别')
+ for(const t of issues)$('issues').append(ui('div','notice bad',t))
+ if(!problems)$('issues').append(ui('p','helper','硬件和版本初筛通过，真实 CUDA 可用性以准备并验证的结果为准。'))
+ txt('cost',problems?'当前只读检测，没有安装组件。':r.cached?'优先复用缓存。开始前会验证 CUDA 与算子库。':'首次可能下载数 GB。确认后才开始准备。')
+ readiness()
+}
+let runtimeOK=null
+async function inspect(){
+ const seq=++serial
+ runtimeOK=null;report=null;readiness()
+ txt('modeTag','正在检测…')
+ try{
+   const r=await get('/plan/'+op()+'/'+($('device').value||'none')+'/'+mode())
+   if(seq!==serial)return
+   displayReport(r)
+ }catch{if(seq===serial){$('alert').hidden=false;txt('alert','未能读取配置，请点击重新检测。');txt('modeTag','检测失败')}}
+}
+function selected(t){return ($('dtype').value==='all'||t.dtype==='torch.'+$('dtype').value)&&($('shape').value==='all'||spec().shapes[+$('shape').value]?.join() === [t.rows,t.columns].join())}
+function picked(r){return r.op===op()&&r.rows.some(selected)}
+function findResult(){
+ const same=historyRows.filter(picked)
+ const local=same.find(r=>r.env.preparation?.mode===mode()&&r.env.gpu===card()?.name)
+ if(local)return showRecord(local,'local',local.rows.find(selected))
+ const ex=examples.find(picked)
+ if(ex)return showRecord(ex,'example',ex.rows.find(selected))
+ current=row=null
+ $('chart').hidden=true;$('blank').hidden=false;$('replay').hidden=true
+ txt('source','暂无同配置记录');$('source').className='pill blue'
+ txt('resultTitle',spec().name+' · 实验结果');txt('where','')
+ txt('blank',same.length?'其他环境有相同输入的成绩。可到实验记录中查看或复用参数。':'还没有这个精度和规模的结果。完成实验后，会在这里显示数值校验和耗时对比。')
+}
+function configure(which,r,t){
+ $('repair').checked=which==='repair';$('standard').checked=!$('repair').checked
+ $('task').value='run';choose(catalog[r.op].library,r.op)
+ const sel=r.env.selection
+ $('dtype').value=t?t.dtype.slice(6):sel?.dtype||'all'
+ $('shape').value=t?String(spec().shapes.findIndex(([a,b])=>a===t.rows&&b===t.columns)):sel?.shape||'all'
+ $('config').querySelector('details').open=false
+}
+function showRecord(r,kind,t){
+ current=r;row=t||r.rows[0];origin=kind
+ const v=r.env,opSpec=catalog[r.op],lib=opSpec.library
+ $('chart').hidden=false;$('blank').hidden=true;$('replay').hidden=false
+ $('back').hidden=false
+ const title=kind==='local'?'本机记录':kind==='example'?'历史示例 · 非本次运行':'导入记录 · 未核实'
+ txt('source',title);$('source').className=kind==='local'?'pill':'pill amber'
+ txt('resultTitle',opSpec.name+' · '+prec(row.dtype)+' · '+dims(r.op,row.rows,row.columns))
+ txt('where',v.gpu+'　/　'+(v.preparation?modeName(v.preparation.mode)+'　/　':'')+(timeStamp(r)||'随附历史数据'))
+ $('stats').replaceChildren()
+ metric($('stats'),'相对 PyTorch',row.speedup.toFixed(3)+'×',row.speedup>1.02?'ok':row.speedup<.98?'warn':'')
+ metric($('stats'),'算子耗时',us(timing(row))+' μs')
+ metric($('stats'),'数值校验',row.correct?'通过':'失败',row.correct?'ok':'warn')
+ txt('libname',lib)
+ const set=r.rows.filter(x=>x.dtype===row.dtype)
+ const max=Math.max(...set.flatMap(x=>[x.pytorch_ms,timing(x)]))
+ $('bars').replaceChildren()
+ set.forEach(x=>{
+  const btn=ui('button','group'+(x===row?' selected':''));btn.setAttribute('aria-pressed',x===row)
+  const label=ui('div','rowName',dims(r.op,x.rows,x.columns))
+  const pair=ui('div','pair')
+  ;[x.pytorch_ms,timing(x)].forEach((m,i)=>{
+   const rail=ui('div','rail'),scale=ui('div','scale'),bar=ui('div','bar'+(i?' fg':''))
+   bar.style.width=(m/max*100)+'%';scale.append(bar)
+   rail.append(scale,ui('span','',us(m)))
+   pair.append(rail)
+  })
+  btn.append(label,pair,ui('strong',x.speedup>1.02?'ok':x.speedup<.98?'warn':'',x.speedup.toFixed(3)+'×'))
+  btn.onclick=()=>{showRecord(r,kind,x)}
+  $('bars').append(btn)
+ })
+ let delta=100*(timing(row)/row.pytorch_ms-1)
+ txt('interpret',lib+' 在这一组输入上'+(Math.abs(delta)<.05?'与 PyTorch 耗时相当。':'比 PyTorch '+(delta<0?'少用':'多用')+Math.abs(delta).toFixed(1)+'% 的时间。')+' 每条柱子表示五轮计时的中位数。'+(set.length>1?'点击其他规模可查看对应结果。':''))
+ table('rawtable',['实现','第 1 轮','第 2 轮','第 3 轮','第 4 轮','第 5 轮'],[['PyTorch',...row.pytorch_trials_ms.map(us)],[lib,...(row.flaggems_trials_ms||row.flagblas_trials_ms).map(us)]])
+ txt('accuracy','最大绝对误差 '+row.max_absolute_error.toExponential(2)+'。加速比 = PyTorch 耗时 ÷ '+lib+' 耗时，大于 1 才表示更快。')
+ $('recipe').replaceChildren()
+ for(const [k,val] of Object.entries({'算子库':lib+' '+(v.flag_gems||v.flag_blas),'精度和规模':prec(row.dtype)+' / '+dims(r.op,row.rows,row.columns),'随机种子':v.seed,'PyTorch':v.torch,'Triton':v.triton,'CUDA':v.torch_cuda,'显卡驱动':v.driver,'环境准备':v.preparation?prepLabel(v.preparation.action)+' · '+v.preparation.seconds+' 秒':null,'计算方式':v.operation,'计时设置':r.op==='axpy'?v.warmup+' 次预热 · 每轮 '+v.samples+' 次':v.warmup_ms+' ms 预热 · 每轮 '+v.measurement_ms+' ms'}))if(val!=null)entry($('recipe'),k,String(val))
+ const b=historyRows.find(x=>x!==r&&match(x,r)&&x.env.gpu===v.gpu&&x.rows.some(y=>rowID(y)===rowID(row)))
+ $('prior').replaceChildren()
+ if(b&&kind==='local'){
+  const t=b.rows.find(x=>rowID(x)===rowID(row)),d=100*(timing(row)/timing(t)-1)
+  $('prior').append(ui('p','notice','同型号显卡、同版本和规模 · 对照 '+timeStamp(b)+'（'+modeName(b.env.preparation?.mode)+'）\n'+lib+' 耗时 '+us(timing(t))+' → '+us(timing(row))+' μs，变化 '+(d>=0?'+':'')+d.toFixed(1)+'%。'))
+ }
+}
+function listRecords(){
+ for(const [id,items] of [['historyList',[...imports,...historyRows]],['sampleList',examples]]){
+  const list=$(id);list.replaceChildren()
+  if(!items.length)list.append(ui('div','empty','尚未保存新的实验。成功运行后，结果会自动出现在这里。'))
+  items.forEach(r=>{
+    const type=items===examples?'example':imports.includes(r)?'import':'local'
+    const v=r.env,info=catalog[r.op],label=ui('p')
+    const line=ui('div','historyRow'),see=ui('button','','查看结果'),again=ui('button','','复用配置')
+    label.append(ui('b','',info.library+' / '+info.name+'　·　'+r.rows.length+' 组'),ui('small','', (timeStamp(r)||'历史数据')+'　'+v.gpu+'　'+modeName(v.preparation?.mode)))
+    label.lastChild.style.display='block'
+    line.append(label,see,again)
+    see.onclick=()=>{page('desk');showRecord(r,type);$('result').scrollIntoView({block:'center'})}
+    again.onclick=()=>{if(host.busy)return;configure(v.preparation?.mode||mode(),r);change();page('desk')}
+    list.append(line)
+  })
+ }
+}
+
 function signature(r){
  const e=r.env
  return JSON.stringify([r.op,e.torch,e.torch_cuda,e.triton,e.flag_gems,e.flag_blas,e.seed,e.operation,e.warmup_ms,e.measurement_ms,e.trials,e.samples,e.warmup])
 }
 function rowID(t){return JSON.stringify([t.dtype,t.rows,t.columns])}
 function match(a,b){return signature(a)===signature(b)&&a.rows.some(x=>b.rows.some(y=>rowID(x)===rowID(y)))}
-function pair(){
- const a=records[$('pick').value]
- $('compare').replaceChildren(new Option('对比同条件记录',''))
- records.forEach((r,i)=>{if(r!==a&&match(r,a))$('compare').add(new Option(title(r),i))})
- if($('compare').options.length>1)$('compare').selectedIndex=1
- render()
-}
-function render(){
- const a=records[$('pick').value],b=records[$('compare').value];if(!a)return
- const prep=a.env.preparation,old=b?.env.preparation
- const action=k=>({build:'首次制包',unpack:'离线解包',reuse:'复用现有包',repair:'补装',cache:'缓存启动',legacy:'早期环境'}[k]||k)
- $('metric').textContent=prep?'当前记录 · 环境准备与验证 '+prep.seconds+' 秒（'+action(prep.action)+'）'+(old?'　对照 '+old.seconds+' 秒（'+action(old.action)+'）':''):''
- $('info').textContent=(b?'对照设备 · '+b.env.gpu+'　':'')+a.rows.length+' 组通过数值校验　·　'+a.rows.filter(t=>t.speedup>1.02).length+' 组快于基线 2% 以上'+(a.env.operation.includes('skip-hopper')?'　·　兼容修改版':'')+(external.includes(a)||external.includes(b)?' · 导入记录由提供者声明':'')
- $('head').innerHTML='<tr><th>精度 / 输入规模</th><th>最大绝对误差</th><th>PyTorch (μs)</th><th>'+ (a.op!=='axpy'?'FlagGems':'FlagBLAS')+'</th><th>加速比</th>'+(b?'<th>对照库耗时</th><th>对照加速比</th>':'')+'</tr>'
- $('body').replaceChildren()
- const ms=t=>t.flaggems_ms??t.flagblas_ms
- a.rows.forEach((t,i)=>{
- let tr=$('body').insertRow()
- for(let v of [t.dtype.replace('torch.float','FP')+'　'+(a.op==='mm'?'M='+t.rows+' K='+t.columns+' N=512':(t.rows===1?'':t.rows+' × ')+t.columns),t.max_absolute_error.toExponential(2),(t.pytorch_ms*1000).toFixed(3),(ms(t)*1000).toFixed(3)])tr.insertCell().textContent=v
- let tag=t.speedup>=1?'b':'strong'
- tr.insertCell().innerHTML='<span class=track><i style="background:'+(tag==='b'?'#17937d':'#cc8051')+';width:'+Math.min(100,t.speedup*50)+'%"></i></span><'+tag+'>'+t.speedup.toFixed(3)+'×</'+tag+'>'
- if(b){const old=b.rows.find(x=>rowID(t)===rowID(x));tr.insertCell().textContent=old?(ms(old)*1000).toFixed(3):'—';tr.insertCell().textContent=old?old.speedup.toFixed(3)+'×':'—'}
- })
- $('raw').textContent=JSON.stringify(b?[a,b]:a,null,2)
-}
-$('pick').onchange=pair
-$('compare').onchange=render
-$('save').onclick=()=>{
- const a=document.createElement('a'),r=records[$('pick').value]
- a.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}))
- a.download=r.op+'-result.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
-}
+
+function pair(){return current?.rows.find(selected)}
 function validate(r){
- if(!['softmax','axpy','relu','gelu','silu','sigmoid','tanh','mm'].includes(r.op)||typeof r.env.gpu!=='string'||!Array.isArray(r.rows)||r.rows.length<1||r.rows.length>6)throw Error()
+ if(!r||!r.env||typeof r.env.operation!=='string'||!['softmax','axpy','relu','gelu','silu','sigmoid','tanh','mm'].includes(r.op)||typeof r.env.gpu!=='string'||!Array.isArray(r.rows)||r.rows.length<1||r.rows.length>6)throw Error()
  const lib=r.op!=='axpy'?'flaggems':'flagblas'
  if(r.env.trials!==5||!r.env.torch||!r.env.triton||!r.env.operation||!r.env[lib==='flaggems'?'flag_gems':'flag_blas'])throw Error()
  const spec=catalog[r.op],sel=r.env.selection??{dtype:'all',shape:'all'}
@@ -141,32 +320,179 @@ function validate(r){
  if(t.correct!==true||typeof t.dtype!=='string'||![t.rows,t.columns,t.pytorch_ms,m,t.speedup].every(x=>Number.isFinite(x)&&x>0)||!Number.isFinite(t.max_absolute_error)||Math.abs(t.pytorch_ms/m-t.speedup)>1e-6||('flaggems_ms' in t&&'flagblas_ms' in t))throw Error()
  }
 }
-$('file').onchange=async e=>{
- try{let f=e.target.files[0];if(f.size>500000)throw Error()
- const r=JSON.parse(await f.text());validate(r);external.push(r);allRecords.unshift(r);$('library').value=catalog[r.op].library;choices(r.op)}
- catch{alert('无法读取记录，请使用平台导出的完整 JSON。')}
- e.target.value=''
+
+$('file').onchange=async ev=>{
+ try{
+  const f=ev.target.files[0];if(!f||f.size>500000)throw Error()
+  const r=JSON.parse(await f.text());validate(r)
+  if(!r.rows.every(t=>Array.isArray(t.pytorch_trials_ms))||!catalog[r.op])throw Error()
+  imports.unshift(r);listRecords();page('desk');showRecord(r,'import')
+ }catch{notify('无法读取','请选择平台导出的完整 JSON。缺少测试组、数值校验未通过或计时不一致的记录不能导入。')}
+ finally{ev.target.value=''}
+}
+$('import').onclick=()=>$('file').click()
+$('save').onclick=()=>{
+ if(!current)return
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}))
+ a.download=current.op+'-'+(origin==='local'?'local':origin==='example'?'sample':'imported')+'-result.json'
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+function ask(title,text,ok,fn){
+ txt('modalTitle',title);txt('question',text);txt('confirm',ok)
+ $('confirm').onclick=()=>{$('modal').close();if(fn)fn()}
+ $('cancel').hidden=!fn;$('modal').showModal()
+}
+function notify(title,text){ask(title,text,'知道了')}
+$('cancel').onclick=()=>$('modal').close()
+$('guide').onclick=()=>notify('第一次跑 Softmax','选好显卡后，先用 FP32、1024 × 1024。环境检查只读，不会下载依赖。\n\n已有合适的 Linux Python 时选复用并补齐；希望独立配置时选标准环境。点击运行并确认后，平台会自动准备、校验、计时和保存。\n\n在“实验记录”里查看结果、复用配置或导出 JSON。别人的数据可以作为对照，但不算本机成绩。\n\n如果旧窗口还在进行测试，请等它结束后再启动新实验。')
+function change(check=true){
+ if(!catalog[op()])return
+ pageSelection()
+ if(check)inspect()
+ findResult()
+ if(!host.busy&&$('progress').dataset.done==='1')$('progress').hidden=true
+}
+function pageSelection(){
+ if($('task').value==='export'&&mode()!=='standard')$('task').value='run'
+ $('task').options[3].disabled=mode()!=='standard'
+ txt('taskHelp',({run:'准备好后自动计时，结果保存在实验记录。',prepare:'只测试环境是否能用，不生成算子成绩。',ab:'选定一个精度和规模。两种环境各运行两次，按 A → B → B → A 比较。',export:'导出到 Ubuntu 的 ~/.flagos-lab/packs/，请预留额外磁盘空间。'})[$('task').value])
+ readiness()
+}
+$('gems').onclick=()=>{choose('FlagGems','softmax');change()}
+$('blas').onclick=()=>{choose('FlagBLAS','axpy');change()}
+$('op').onchange=()=>{inputs();change()}
+$('shape').onchange=$('dtype').onchange=()=>change(false)
+$('device').onchange=()=>{setupDevice();change()}
+$('standard').onchange=$('repair').onchange=()=>{modeChanged=true;change()}
+$('task').onchange=pageSelection
+$('refresh').onclick=()=>inspect()
+$('back').onclick=findResult
+async function restore(launch){
+ if(!current||host.busy)return
+ const r=current,t=row
+ const target=['standard','repair'].includes(r.env.preparation?.mode)?r.env.preparation.mode:mode()
+ configure(target,r,t)
+ await inspect()
+ if(!report)return
+ showRecord(r,origin,t)
+ if(launch&&!$('go').disabled)review()
+ else{
+   $('environment').scrollIntoView({block:'center'})
+   if(launch)notify('参数已填好，尚未开始','环境检查尚未通过。请先查看环境检查中的具体问题。')
+ }
+}
+$('replay').onclick=()=>restore(false)
+$('repeat').onclick=()=>restore(true)
+$('config').onsubmit=e=>{e.preventDefault();review()}
+function review(){
+ if($('go').disabled)return
+ const job=$('task').value, a=spec()
+ let prompt=[a.library+' / '+a.name+' · '+$('dtype').selectedOptions[0].text+' · '+$('shape').selectedOptions[0].text,card().name,modeName(mode())]
+ if(job==='ab')prompt.push('交替进行四轮，两边都要准备环境。一旦出错会停止。')
+ if(job==='export')prompt.push('将导出含可执行文件的标准环境包，仅供可信的同平台用户使用。')
+ if(!report.disk.host&&report.disk.kind==='wsl')prompt.push('没有确认 Ubuntu 虚拟磁盘所在盘。请先到 Windows 核对磁盘空间。')
+ prompt.push('可能联网下载数 GB 并运行上游代码。只写入实验目录和相关缓存，不改驱动。旧窗口有任务运行时，请先等它完成。')
+ ask('确认实验配置',prompt.join('\n\n'),job==='run'?'开始运行':'确认开始',()=>start(job))
 }
 async function start(task){
- const flag=$('standard').checked?'standard':'repair'
- if(task!=='inspect'&&!confirm(task==='ab'?'按先选模式 → 另一模式 → 另一模式 → 先选模式，共运行 4 次。两边将各自准备环境，可能联网下载数 GB，执行上游代码。继续吗？':task==='export'?'导出本机标准包到 ~/.flagos-lab/packs，文件可能超过 10 GB。若未准备，会先下载依赖和执行上游代码。继续吗？':(flag==='standard'?'校验并使用标准包；如无包，首次将联网制作独立环境。':'读取已有 Python 包，仅在单独的补充目录中安装依赖。')+' 可能联网下载数 GB 并运行第三方代码，继续吗？'))return
- busy=true;hardware();$('msg').textContent='正在启动…';$('log').textContent=''
- try{const res=await fetch('/'+task+'/'+$('op').value+'/'+($('device').value||'none')+'/'+$('dtype').value+'/'+$('shape').value+'/'+flag,{method:'POST',headers:{'X-Lab':'1'}})
- if(!res.ok)throw Error();first=true;await poll()}catch{busy=false;alert('未能启动，请检查本地服务。');hardware()}
-}
-for(const id of ['go','prepare','inspect','export','ab'])$(id).onclick=()=>start(id==='go'?'run':id)
-async function poll(){
+ if(host.busy||waiting)return
+ waiting=true;readiness()
+ const path=task==='transfer'?'/transfer':'/'+[task,op(),$('device').value,$('dtype').value,$('shape').value,mode()].join('/')
+ page('desk');$('progress').hidden=false;txt('status','准备启动…');$('log').textContent=''
  try{
- const s=await get('/state')
- if(first||busy&&!s.busy){
- cards=s.cards
- let old=$('device').value
- $('device').replaceChildren(...(cards.length?cards.map(c=>new Option(c.name+' #'+c.index,c.index)):[new Option('未检测到 NVIDIA 设备','')]))
- if(cards.some(c=>c.index===old))$('device').value=old
- allRecords=[...await get('/history'),...external];fill();first=false
- }
- busy=s.busy;hardware();$('msg').textContent=s.message;$('log').textContent=s.log;$('log').scrollTop=1e7
- }catch{busy=true;hardware();$('msg').textContent='服务连接中断，请重新启动。'}
+   let r=await fetch(path,{method:'POST',headers:{'X-Lab':'1'}})
+   if(!r.ok)throw Error(r.status===409?'已经有实验在运行。':'服务未接受任务，请重新检查设备与参数。')
+   waiting=false;prevJob='';await poll(true)
+   $('progress').scrollIntoView({block:'center',behavior:'smooth'})
+ }catch(e){notify('未能启动',e.message);$('progress').hidden=true}
+ finally{waiting=false;readiness()}
 }
-get('/catalog').then(c=>{catalog=c;choices('softmax');poll();setInterval(poll,1800)}).catch(()=>{$('msg').textContent='无法加载实验目录，请重新启动。'})
-</script></html>
+function displayProbe(r){
+ probe=r;$('probeResult').replaceChildren()
+ if(!r)return
+ const valid=r.standard.result.match&&r.repair.result.match&&r.original_unchanged&&r.temp_removed
+ txt('probeTag',valid?'自检通过':'检查异常')
+ $('probeTag').className=valid?'pill':'pill amber'
+ entry($('probeResult'),'首次制作测试包',r.pack_s+' 秒')
+ entry($('probeResult'),'已有测试包 · 展开',r.standard.prepare_s+' 秒')
+ entry($('probeResult'),'复用并补齐测试依赖',r.repair.prepare_s+' 秒')
+ entry($('probeResult'),'原 Python 依赖清单',r.original_unchanged?'未改变':'有变化')
+ entry($('probeResult'),'临时文件',r.temp_removed?'已清除':'未清除')
+ $('probeResult').append(ui('small','',r.standard.result.gpu+' · 仅测试包，两种环境各运行 4 次。'))
+}
+$('probe').onclick=()=>ask('离线检查显卡','在 Windows 临时目录创建两个小环境，向显存写入再读回 1 MiB 数据。通常需要几十秒，不联网，不替你安装系统驱动。','开始自检',()=>start('transfer'))
+function progress(s){
+ const isProbe=s.task==='transfer',failed=s.stage==='error',done=!s.busy&&!failed
+ $('progress').hidden=false;$('progress').dataset.done=s.busy?'0':'1'
+ const name=isProbe?'显卡自检':catalog[s.op]?.name||'实验'
+ txt('job',name+' · '+(s.busy?'正在运行':failed?'没有完成':'已结束')+(s.round?'　'+s.round+' / 4':''))
+ txt('elapsed',(s.current_mode?modeName(s.current_mode)+' · ':'')+'已用 '+Math.max(0,Math.floor((s.ended||s.now)-s.started))+' 秒')
+ const phase=isProbe?['prepare','validate']:s.task==='export'?['prepare','validate','export']:s.task==='prepare'?['prepare','validate']:['prepare','validate',...(s.op==='axpy'?[]:['verify']),'time']
+ let n=done?phase.length:phase.indexOf(s.failed_stage||s.stage)
+ if(n===-1)n=0
+ $('steps').replaceChildren(...phase.map((k,i)=>{
+  const label=ui('div',i<n?'past':i===n?(failed?'failed':'now'):'')
+  label.append(ui('i'),ui('span','',({prepare:'准备环境',validate:isProbe?'显存读写':'验证 CUDA',export:'导出环境',verify:'官方测试',time:'校验与计时'})[k]))
+  return label
+ }))
+ txt('status',s.message);$('status').className=failed?'warn':done?'ok':''
+ const tail=(s.log||'').split('\n').filter(x=>x.trim()).at(-1)||''
+ const downloading=tail.match(/(?:Downloading|Collecting|Installing collected packages:)\s+([a-z0-9_.+-]+)/i)
+ const install=/Successfully installed pip/i.test(tail)
+ const stalled=s.busy&&s.now-(s.last_line||s.started)>45
+ txt('advice',s.advice||(isProbe?'数据读写不等于算子性能。':failed?'请展开技术日志查看失败位置。':s.busy?(stalled?'暂未收到新日志，不代表实验完成或失败。':install?'pip 已装好，它用于安装其他组件；还未得到算子成绩。':downloading?'正在处理 '+downloading[1]+'。':'运行期间可切换到其他页面，不要关闭实验服务。'):s.last?'新记录已经保存。可在下方查看或从“实验记录”复现。':''))
+ txt('log',s.log||'')
+ if($('detailLog').open)$('log').scrollTop=1e7
+ $('rounds').replaceChildren()
+ if(s.rounds?.length)table('rounds',['轮次','模式','准备方式','环境用时','算子耗时','加速比'],s.rounds.map((v,i)=>[i+1,modeName(v.mode),prepLabel(v.action),v.seconds.toFixed(2)+' s',us(timing(v.row))+' μs',v.row.speedup.toFixed(3)+'×']))
+ if(s.probe){
+  displayProbe(s.probe)
+  const p=s.probe
+  entry($('rounds'),'标准包解包 / 补齐测试依赖',p.standard.prepare_s+' s / '+p.repair.prepare_s+' s')
+  entry($('rounds'),'读写数据一致',p.standard.result.match&&p.repair.result.match?'两种模式通过':'未通过')
+ }
+}
+async function refreshHistory(){
+ historyRows=await get('/history');listRecords()
+}
+let inPoll=false
+async function poll(force=false){
+ if(inPoll&&!force)return
+ inPoll=true
+ try{
+   const s=await get('/state'),before=!!host.busy
+   const refresh=!host.cards||JSON.stringify(s.cards)!==JSON.stringify(host.cards)
+   host=s
+   txt('connection',s.busy?'实验运行中':'本机已连接');$('connection').className='push pill'
+   if(refresh)setupDevice()
+   if(s.started){
+    progress(s)
+    if(!s.busy&&(prevJob!==s.started||before)){
+      prevJob=s.started
+      await refreshHistory()
+      if(s.last){
+        const record=historyRows.find(r=>r.env.date===s.last)
+        if(record)showRecord(record,'local',record.rows[0])
+      }
+      if(s.stage==='done'&&!s.round&&s.op&&s.mode===mode())runtimeOK={mode:s.mode,lib:catalog[s.op].library}
+      if(s.task!=='transfer'){const old=runtimeOK;await inspect();runtimeOK=old;if(report)displayReport(report)}
+    }
+   }
+   readiness()
+ }catch(e){host.busy=true;readiness();txt('connection','连接已中断');$('connection').className='push pill amber';$('alert').hidden=false;txt('alert','请双击启动文件重新连接。若实验仍在运行，请先等待它结束。')}
+ finally{inPoll=false}
+}
+async function init(){
+ try{
+  ;[catalog,host,historyRows,examples,probe]=await Promise.all(['/catalog','/state','/history','/examples','/probe'].map(get))
+  setupDevice();choose('FlagGems','softmax')
+  listRecords();displayProbe(probe);findResult();pageSelection()
+  await inspect()
+  if(report?.issues?.some(t=>t.includes('3.12'))&&!modeChanged&&host.os==='Linux'&&!host.busy){$('standard').checked=true;$('repair').checked=false;await inspect()}
+  txt('connection','本机已连接')
+  await poll();setInterval(poll,1500)
+ }catch(e){txt('connection','启动失败');$('alert').hidden=false;txt('alert','未能加载本机服务：'+e.message)}
+}
+init()
+</script></body></html>

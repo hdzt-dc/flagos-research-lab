@@ -2,21 +2,21 @@
 
 在同一张 NVIDIA GPU 上，用相同输入比较 PyTorch 与 FlagGems、FlagBLAS 的算子实现。这个独立项目提供本地网页、实验脚本和结果对比，不属于 FlagOS 官方项目。
 
-## 两种环境模式 · 预览版
+## 一个入口
 
-下载本分支 ZIP，**完整解压**。Windows 双击 `FlagOS-Online.cmd`（网页运行时请保持窗口开启）。Linux 进入目录运行 `python3 -B lab.py`。网页监听本机 127.0.0.1 的随机端口，不上传实验记录。若 Ubuntu 启动失败但 Windows 已有 Python，可进入诊断界面。没有 GPU 时仍能看随附记录。
+使用发布的单文件压缩包时，解压到本地文件夹，双击 `FlagOS-Lab.cmd`。从本分支源码启动时双击 `FlagOS-Online.cmd`，或在 Linux 运行 `python3 -B lab.py`。网页只监听本机 127.0.0.1 的随机端口，运行中保留后台窗口。Ubuntu 不可用时，Windows Python 可打开诊断界面，但不能替代 WSL 跑算子。程序不上传记录。
 
-1. 选 FlagGems → Softmax → FP32 → 1024 × 1024。选择「仅检测」，查看缺失项，不安装软件。
-2. **标准环境包**：有可信包就校验并离线展开，直接使用其中的独立 Python、PyTorch、Triton 和算子库。没有包时会在确认后首次联网制作，不借用原 Python 的第三方包。之后可复用、导出。这个源码 ZIP 不含完整 CUDA 环境，也没有发布预制的 Linux GPU 大包。
-3. **检测并补齐**：读取已有 Linux Python 3.12 的包，在平台的独立 venv 写入补充项。没有合适的 Python 时选标准模式；原解释器及原包须保持可用。已装但版本不满足的依赖可能下载新版本，安装器还会解析间接依赖。只读检测是版本初筛，点击「准备并验证」才实际导入库、分配 CUDA 张量并核对结果。
-4. 可单独运行；指定一个精度和一个输入规模后，点击「两种模式对比」。按所选→另一种→另一种→所选交替执行四轮。**准备时间与 GPU 单算子计时分开记录。** 冷启动、制包、解包、补装、缓存启动不能当成同一指标。同一张卡、相同算子和规模才能作直接对照。若中途失败，只保留通过的单次记录，不宣布四轮完成。
+1. 「实验台」选库、算子、精度和输入。先试 FlagGems → Softmax → FP32 → 1024 × 1024。自动检查不安装软件，展开可核对依赖版本。Windows 宿主盘与 WSL 虚拟文件系统单独显示；未确认宿主盘时，请先手动核对。都不是内存或显存。首次运行建议实际宿主盘预留至少 20 GiB。
+2. 选择「标准环境包」或「复用并补齐」。前者使用可信的独立环境包，没有包时首次联网制作；后者读取已有 Linux Python 3.12 依赖，把缺项安装到独立目录。软件本身不含完整 GPU 环境。准备时才实际导入并验证 CUDA；确认后会下载依赖并执行第三方代码。
+3. 运行后按输入查看数值校验、两种实现的耗时和加速比。在「实验记录」中复用参数后再确认运行。随附记录与本机新结果分开。复用参数不会自动恢复旧驱动或更换显卡。
+4. 「更多选项」可单独准备、导出标准包，或选一个精度和规模交替对比两种模式（所选→另一种→另一种→所选）。分开看环境准备时间和算子耗时。中途失败时保留已通过的单次记录。
+5. 「设备检测」的 Windows 显存往返测试需要 Windows 64 位 CPython（含 pip、venv）、NVIDIA 驱动和约 1 GiB 临时空间。两条路径各执行四次 1 MiB 校验，用后清理临时目录。该测试不是算子跑分。
 
-## 本机测试
+## 开发检查
 
-- `Check-GPU.cmd`：Windows 常规 64 位 CPython（建议 3.12+，含 pip、venv、DLLs 及标准库），NVIDIA 驱动与约 1 GiB 临时磁盘空间。将最小 Python 和测试模块打包再解包，另一边从已有 Python 识别并安装一个缺失的本地测试轮子；两边对 1 MiB 数据逐字节验证显存往返，各执行 4 次。临时目录用后删除。仅验证两条准备路径和 CUDA 驱动，不是深度学习跑分；不测下载速度、Triton 编译或整模型。
-- `Compare-Softmax.cmd`：Windows 已配置 WSL2 Ubuntu 时可双击。确认后执行上述四轮 Softmax，对照基线 torch.nn.functional.softmax，FP32、1024 × 1024。会联网并执行固定上游代码，首次可能下载数 GB，建议至少预留 20 GiB；使用已有环境时先确认其可信。不修改系统驱动、不要求以管理员身份运行。任一环境验证失败则终止。也可在 Linux 用 `python3 -B lab.py --compare`。
-- 开发自检：`python3 -B -m unittest test_lab test_modes`、`node test_results.js`、`node test_dashboard.js`、`python3 -B lab.py --check`。测试覆盖请求校验、单一输入选择、计划、归档校验、锁、交替调度与历史记录。部分调度使用测试替身；前端为最小 DOM 测试，不是浏览器 GPU 实测。
-- 已在 Windows 验证小型离线包、补充目录和 CUDA 显存往返。尚未在新版本中验证 Linux 大环境的制作、跨机解包或两种模式的完整 GPU 对照。发现问题请保留日志，不应用历史记录代替新结果。
+- `python3 -B -m unittest test_lab test_modes test_storage`、`node test_results.js`、`node test_dashboard.js`、`python3 -B lab.py --check`。前端使用最小 DOM；部分调度使用测试替身。
+- Linux 下 `python3 -B lab.py --compare` 可执行完整四轮 Softmax 对照。Windows 已验证小型环境和显存读写，未验证本版 WSL 大环境完整对照。
+- 更新源码后用 `python3 -B build_portable.py FlagOS-Online.cmd` 同步内嵌文件。
 
 ## 运行范围与复现
 

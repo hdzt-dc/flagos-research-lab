@@ -110,7 +110,14 @@ def plan(home,gems,card,mode):
     cached=(base/'ready.json').exists() and python_path(base/'env').is_file()
     problems=host_issues(card)
     details=[]
-    free=shutil.disk_usage(next(x for x in [home,*home.parents] if x.exists())).free/GB
+    from machine import storage
+    disk=storage(home)
+    free=(disk['usable'] if disk['usable'] is not None else disk['free'])/GB
+    packages=[]
+    if disk['usable'] is None:
+        details.append('未定位 WSL 对应的 Windows 盘。首次下载前请在 Windows 上核对空间。')
+    if platform.system()=='Linux' and free<1:
+        problems.append('实验目录可用磁盘空间不足 1 GiB。')
     if mode=='standard':
         if cached: details.append('标准环境已缓存，启动前会重新验证。')
         elif archive.is_file() and len(want)==64:
@@ -121,23 +128,28 @@ def plan(home,gems,card,mode):
             if archive.is_file(): problems.append('已发现环境包，需设置可信的 FLAGOS_LAB_SHA256 才能导入。')
             if not shutil.which('uv') and not (home/'bootstrap/bin/uv').is_file() and not (Path.home()/'flaggems-exp/bin/uv').is_file():
                 details.append('首次制包需要 uv；未发现时会尝试在私有目录安装。')
-            if free<12: problems.append('首次制包建议至少 12 GiB 可用空间。')
+            if free<12: problems.append('首次制包要求可用磁盘空间至少 12 GiB。')
     else:
         py=source_python()
         if not py.is_file(): problems.append('找不到指定解释器，请检查 FLAGOS_LAB_PYTHON。')
         else:
             try:
                 info=inspect_python(python_path(base/'env') if cached else py)
+                packages.append(dict(label='Python',installed=info['python'],need='3.12.x',ok=info['python'].startswith('3.12.')))
                 details.append('Python '+info['python']+' · '+('已建补充目录' if cached else py.name))
                 if platform.system()=='Linux' and not info['python'].startswith('3.12.'): problems.append('本版补齐模式需 Linux Python 3.12，请指定解释器或改选标准环境。')
                 for pkg,version in requirements(gems).items():
                     got=info['packages'].get(pkg)
+                    packages.append(dict(label=pkg,installed=got,need=version or '兼容版本',ok=bool(got and (not version or version==got))))
                     details.append(pkg+'：'+('缺失' if not got else got)+(' → '+version if version and got!=version else ''))
                 if not (base/'source').is_dir():
                     details.append('尚需固定版本源码：优先核验本机压缩包，否则从 GitHub 下载。')
                 if free<1: problems.append('剩余空间不足 1 GiB。')
             except Exception as e: problems.append('无法读取已有环境：'+str(e))
-    return dict(mode=mode,issues=problems,details=details,free_gib=round(free,1),key=key,cached=cached,
+    if mode=='standard':
+        for pkg,v in [('Python','3.12.x'),*requirements(gems).items()]:
+            if v: packages.append(dict(label=pkg,installed=None,need=v,ok=None))
+    return dict(mode=mode,issues=problems,details=details,disk=disk,packages=packages,key=key,cached=cached,
                 hint='此处仅检查版本；准备时实际导入并验证 CUDA。')
 
 def fetch_source(base,gems,compat):

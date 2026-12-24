@@ -35,7 +35,10 @@ class Tests(unittest.TestCase):
                     return r.status,data
                 self.assertIn(b'FlagOS',request('/')[1])
                 self.assertEqual(json.loads(request('/state')[1])['cards'],[])
-                self.assertEqual(len(json.loads(request('/history')[1])[0]['rows']),6)
+                self.assertEqual(json.loads(request('/history')[1]),[])
+                self.assertEqual(len(json.loads(request('/examples')[1])[0]['rows']),6)
+                self.assertEqual(request('/plan/softmax/none/standard')[0],200)
+                self.assertEqual(request('/plan/invalid/none/standard')[0],400)
                 self.assertEqual(request('/run/softmax/0','POST')[0],403)
                 headers={'Origin':'http://'+s.address,'X-Lab':'1'}
                 self.assertEqual(request('/run/softmax/0','POST',headers)[0],400)
