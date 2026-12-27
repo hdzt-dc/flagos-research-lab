@@ -1,0 +1,410 @@
+{
+  "FlagBLAS": {
+    "category": "实验库（已接入）",
+    "purpose": "算子/内核库",
+    "basis": "README：FlagGems 是 Triton 算子库；FlagBLAS 是 BLAS 标准接口的高性能算子库。实验室 catalog 目前只给这两个库配置了适配器。",
+    "url": "https://github.com/flagos-ai/FlagBLAS"
+  },
+  "FlagGems": {
+    "category": "实验库（已接入）",
+    "purpose": "算子/内核库",
+    "basis": "README：FlagGems 是 Triton 算子库；FlagBLAS 是 BLAS 标准接口的高性能算子库。实验室 catalog 目前只给这两个库配置了适配器。",
+    "url": "https://github.com/flagos-ai/FlagGems"
+  },
+  "FlagAttention": {
+    "category": "算子/内核库（未接入）",
+    "purpose": "注意力算子",
+    "basis": "README：a collection of memory-efficient attention operators implemented in Triton。",
+    "url": "https://github.com/flagos-ai/FlagAttention"
+  },
+  "FlagAudio": {
+    "category": "算子/内核库（未接入）",
+    "purpose": "音频算子",
+    "basis": "README：面向音频信号处理与语音 AI 的 general-purpose operator library。",
+    "url": "https://github.com/flagos-ai/FlagAudio"
+  },
+  "FlagCV": {
+    "category": "算子/内核库（未接入）",
+    "purpose": "视觉算子",
+    "basis": "README：computer vision operator library implemented in Triton。",
+    "url": "https://github.com/flagos-ai/FlagCV"
+  },
+  "FlagFFT": {
+    "category": "算子/内核库（未接入）",
+    "purpose": "FFT 内核",
+    "basis": "README：JIT-compiled GPU FFT library，运行时生成后端 GPU kernels。",
+    "url": "https://github.com/flagos-ai/FlagFFT"
+  },
+  "FlagGems-sglang": {
+    "category": "算子/内核库（未接入）",
+    "purpose": "推理框架专用算子",
+    "basis": "README：high-performance operator library，提供常见 SGLang operators。",
+    "url": "https://github.com/flagos-ai/FlagGems-sglang"
+  },
+  "FlagGems-vllm": {
+    "category": "算子/内核库（未接入）",
+    "purpose": "推理框架专用算子",
+    "basis": "README：high-performance operator library，提供常见 vLLM operators。",
+    "url": "https://github.com/flagos-ai/FlagGems-vllm"
+  },
+  "FlagOmni": {
+    "category": "算子/内核库（未接入）",
+    "purpose": "多模态生成算子",
+    "basis": "README：library of operators for omni-modality generation models implemented in Triton。",
+    "url": "https://github.com/flagos-ai/FlagOmni"
+  },
+  "FlagPeakOps": {
+    "category": "算子/内核库（未接入）",
+    "purpose": "专用算子实现",
+    "basis": "README：KDA 的可移植 PyTorch 参考实现和 Ascend Triton backend。",
+    "url": "https://github.com/flagos-ai/FlagPeakOps"
+  },
+  "FlagRAND": {
+    "category": "算子/内核库（未接入）",
+    "purpose": "随机数算子",
+    "basis": "README：Triton host APIs for Philox/XORWOW/MRG32K3A/MTGP32，含 ops、测试和 benchmark。",
+    "url": "https://github.com/flagos-ai/FlagRAND"
+  },
+  "FlagSparse": {
+    "category": "算子/内核库（未接入）",
+    "purpose": "稀疏算子",
+    "basis": "README：GPU sparse operations package（SpMV、SpMM、SpGEMM 等）。",
+    "url": "https://github.com/flagos-ai/FlagSparse"
+  },
+  "FlagTensor": {
+    "category": "算子/内核库（未接入）",
+    "purpose": "张量基础算子",
+    "basis": "README：tensor-primitive library implemented in Triton，含 per-operator tests。",
+    "url": "https://github.com/flagos-ai/FlagTensor"
+  },
+  "FlagTrain": {
+    "category": "算子/内核库（未接入）",
+    "purpose": "训练算子",
+    "basis": "README：library of training operators and compute components implemented in Triton。",
+    "url": "https://github.com/flagos-ai/FlagTrain"
+  },
+  "FlagGems-Dev": {
+    "category": "算子库变体",
+    "purpose": "FlagGems 开发分支",
+    "basis": "GitHub 元数据 fork=true，README 与 FlagGems 同源；不是独立算子库。",
+    "url": "https://github.com/flagos-ai/FlagGems-Dev"
+  },
+  "FlagGems-Experimental": {
+    "category": "算子库变体",
+    "purpose": "FlagGems 实验分支",
+    "basis": "README 与 FlagGems 同源；实验性仓库，不应与正式库混排为独立实验选项。",
+    "url": "https://github.com/flagos-ai/FlagGems-Experimental"
+  },
+  ".github": {
+    "category": "非算子库",
+    "purpose": "组织配置",
+    "basis": "仓库顶层只有 LICENSE、assets、profile；无 README。",
+    "url": "https://github.com/flagos-ai/.github"
+  },
+  "awesome-LLM-driven-kernel-generation": {
+    "category": "非算子库",
+    "purpose": "论文/知识清单",
+    "basis": "README：Awesome LLM-Driven Kernel Generation 文献汇总。",
+    "url": "https://github.com/flagos-ai/awesome-LLM-driven-kernel-generation"
+  },
+  "build-infra": {
+    "category": "非算子库",
+    "purpose": "构建基础设施",
+    "basis": "README 为 FlagOS 构建基础设施说明。",
+    "url": "https://github.com/flagos-ai/build-infra"
+  },
+  "community": {
+    "category": "非算子库",
+    "purpose": "社区治理",
+    "basis": "README：社区治理、贡献指南、开发者协议和交流。",
+    "url": "https://github.com/flagos-ai/community"
+  },
+  "DeepSeek-V4-FlagOS": {
+    "category": "非算子库",
+    "purpose": "模型推理应用",
+    "basis": "README：DeepSeek Inference Code Based on FlagOS。",
+    "url": "https://github.com/flagos-ai/DeepSeek-V4-FlagOS"
+  },
+  "docs": {
+    "category": "非算子库",
+    "purpose": "文档",
+    "basis": "README：Documentation for the FlagOS，指向 docs.flagos.io。",
+    "url": "https://github.com/flagos-ai/docs"
+  },
+  "EasyOfUse": {
+    "category": "非算子库",
+    "purpose": "社区反馈",
+    "basis": "README：收集所有 FlagOS 组件的易用性问题和建议。",
+    "url": "https://github.com/flagos-ai/EasyOfUse"
+  },
+  "FlagCICD": {
+    "category": "非算子库",
+    "purpose": "CI/CD 基础设施",
+    "basis": "README：shared GitHub Actions and reusable CI/CD workflows。",
+    "url": "https://github.com/flagos-ai/FlagCICD"
+  },
+  "FlagCX": {
+    "category": "非算子库",
+    "purpose": "通信库",
+    "basis": "README：cross-chip communication library。",
+    "url": "https://github.com/flagos-ai/FlagCX"
+  },
+  "FlagDNN": {
+    "category": "非算子库",
+    "purpose": "图运行时",
+    "basis": "README：C/C++ DNN Graph Runtime。",
+    "url": "https://github.com/flagos-ai/FlagDNN"
+  },
+  "FlagMega": {
+    "category": "非算子库",
+    "purpose": "编译器",
+    "basis": "README：AI compiler from model to optimized megakernels。",
+    "url": "https://github.com/flagos-ai/FlagMega"
+  },
+  "FlagMRI-3D": {
+    "category": "非算子库",
+    "purpose": "医学可视化应用",
+    "basis": "README：web-based 3D MRI visualization and AI parcellation platform。",
+    "url": "https://github.com/flagos-ai/FlagMRI-3D"
+  },
+  "FlagOS-Compressor": {
+    "category": "非算子库",
+    "purpose": "模型压缩工具",
+    "basis": "README：checkpoint conversion and quantization tool。",
+    "url": "https://github.com/flagos-ai/FlagOS-Compressor"
+  },
+  "FlagOS-Robo": {
+    "category": "非算子库",
+    "purpose": "机器人框架",
+    "basis": "README：training/inference framework for embodied intelligence。",
+    "url": "https://github.com/flagos-ai/FlagOS-Robo"
+  },
+  "FlagPerf": {
+    "category": "非算子库",
+    "purpose": "评测平台",
+    "basis": "README：AI 硬件评测引擎，面向模型训练推理。",
+    "url": "https://github.com/flagos-ai/FlagPerf"
+  },
+  "FlagPrism": {
+    "category": "非算子库",
+    "purpose": "调试/剖析工具",
+    "basis": "README：debugger and profiler for Triton kernels。",
+    "url": "https://github.com/flagos-ai/FlagPrism"
+  },
+  "FlagQAI": {
+    "category": "非算子库",
+    "purpose": "量子开发工作区",
+    "basis": "README：AI-assisted quantum development workspace。",
+    "url": "https://github.com/flagos-ai/FlagQAI"
+  },
+  "FlagQuantum": {
+    "category": "非算子库",
+    "purpose": "量子模拟框架",
+    "basis": "README：PyTorch quantum simulation/training framework；不是一个通用算子库。",
+    "url": "https://github.com/flagos-ai/FlagQuantum"
+  },
+  "FlagRelease": {
+    "category": "非算子库",
+    "purpose": "发布自动化",
+    "basis": "README：模型迁移与发布自动化框架。",
+    "url": "https://github.com/flagos-ai/FlagRelease"
+  },
+  "FlagScale": {
+    "category": "非算子库",
+    "purpose": "训练/推理框架",
+    "basis": "README：large model toolkit based on open-sourced projects。",
+    "url": "https://github.com/flagos-ai/FlagScale"
+  },
+  "FlagScale-Agent": {
+    "category": "非算子库",
+    "purpose": "自动化 Agent",
+    "basis": "README：autonomous AI agent for large-scale training/inference/serving。",
+    "url": "https://github.com/flagos-ai/FlagScale-Agent"
+  },
+  "FlagTree": {
+    "category": "非算子库",
+    "purpose": "编译器",
+    "basis": "README：unified compiler ... forked from triton-lang/triton。",
+    "url": "https://github.com/flagos-ai/FlagTree"
+  },
+  "FlagTree-AscendNPU-IR": {
+    "category": "非算子库",
+    "purpose": "编译器 IR",
+    "basis": "README：MLIR for Ascend。",
+    "url": "https://github.com/flagos-ai/FlagTree-AscendNPU-IR"
+  },
+  "flagtree-cpu": {
+    "category": "非算子库",
+    "purpose": "编译器后端",
+    "basis": "README：experimental CPU backend for Triton；fork=true。",
+    "url": "https://github.com/flagos-ai/flagtree-cpu"
+  },
+  "flagtree_mlir": {
+    "category": "非算子库",
+    "purpose": "编译器构建",
+    "basis": "README：FLAGTREE-MLIR Build Guide，构建 llvm-project wheel。",
+    "url": "https://github.com/flagos-ai/flagtree_mlir"
+  },
+  "flir": {
+    "category": "非算子库",
+    "purpose": "编译器 IR",
+    "basis": "README：FlagTree IR，源自 microsoft/triton-shared。",
+    "url": "https://github.com/flagos-ai/flir"
+  },
+  "ggml-fl": {
+    "category": "非算子库",
+    "purpose": "推理后端",
+    "basis": "README：ggml backend for llama.cpp，实现 ggml 后端接口。",
+    "url": "https://github.com/flagos-ai/ggml-fl"
+  },
+  "kaldi-triton": {
+    "category": "非算子库",
+    "purpose": "占位/空仓库",
+    "basis": "无 README；文件树只有 LICENSE。",
+    "url": "https://github.com/flagos-ai/kaldi-triton"
+  },
+  "KernelGen": {
+    "category": "非算子库",
+    "purpose": "内核生成工具",
+    "basis": "README：AI-powered Triton kernel development platform。",
+    "url": "https://github.com/flagos-ai/KernelGen"
+  },
+  "KernelGenBench": {
+    "category": "非算子库",
+    "purpose": "基准/数据集",
+    "basis": "README：multi-source multi-chip benchmark for LLM-based kernel generation。",
+    "url": "https://github.com/flagos-ai/KernelGenBench"
+  },
+  "librosa-sino": {
+    "category": "非算子库",
+    "purpose": "CPU 音频库移植",
+    "basis": "README：librosa CNPort，保留 NumPy/SciPy 等 CPU 音频分析。",
+    "url": "https://github.com/flagos-ai/librosa-sino"
+  },
+  "libtriton_jit": {
+    "category": "非算子库",
+    "purpose": "JIT 运行时",
+    "basis": "README：Triton JIT C++ runtime / ffi provider。",
+    "url": "https://github.com/flagos-ai/libtriton_jit"
+  },
+  "lightx2v-plugin-FL": {
+    "category": "非算子库",
+    "purpose": "推理框架插件",
+    "basis": "README：LightX2V pluggable backend，使用 FlagGems/FlagCX。",
+    "url": "https://github.com/flagos-ai/lightx2v-plugin-FL"
+  },
+  "llvm-project": {
+    "category": "非算子库",
+    "purpose": "编译器基础设施",
+    "basis": "README：The LLVM Compiler Infrastructure（上游 fork）。",
+    "url": "https://github.com/flagos-ai/llvm-project"
+  },
+  "Megatron-LM-FL": {
+    "category": "非算子库",
+    "purpose": "训练框架 fork",
+    "basis": "README：Megatron-LM 的 FlagOS 插件化 fork；fork=true。",
+    "url": "https://github.com/flagos-ai/Megatron-LM-FL"
+  },
+  "models": {
+    "category": "非算子库",
+    "purpose": "模型示例/参考实现",
+    "basis": "无顶层 README；文件树主要是 ai4s/DeepMD、FengWu 等模型运行脚本和结果。",
+    "url": "https://github.com/flagos-ai/models"
+  },
+  "Open3D-PIMC": {
+    "category": "非算子库",
+    "purpose": "研究型编译框架",
+    "basis": "README：compiler framework for 3D-DRAM processing-in-memory。",
+    "url": "https://github.com/flagos-ai/Open3D-PIMC"
+  },
+  "OpenCourse": {
+    "category": "非算子库",
+    "purpose": "教学资源",
+    "basis": "README：FlagOS OpenCourse 开放课程资料。",
+    "url": "https://github.com/flagos-ai/OpenCourse"
+  },
+  "optest": {
+    "category": "非算子库",
+    "purpose": "算子测试工具",
+    "basis": "README：shared operator accuracy/performance testing tool。",
+    "url": "https://github.com/flagos-ai/optest"
+  },
+  "pyAudioAnalysis-sino": {
+    "category": "非算子库",
+    "purpose": "CPU 音频库移植",
+    "basis": "README：pyAudioAnalysis CNPort，原生 CPU 路径。",
+    "url": "https://github.com/flagos-ai/pyAudioAnalysis-sino"
+  },
+  "quiz": {
+    "category": "非算子库",
+    "purpose": "占位/未说明",
+    "basis": "README 正文只有 “quiz”；无算子库说明。",
+    "url": "https://github.com/flagos-ai/quiz"
+  },
+  "release-info": {
+    "category": "非算子库",
+    "purpose": "发布信息站点",
+    "basis": "README：publish release artifact information；没有算子实现。",
+    "url": "https://github.com/flagos-ai/release-info"
+  },
+  "sglang-FL": {
+    "category": "非算子库",
+    "purpose": "推理框架 fork",
+    "basis": "README：SGLang 的 FlagOS fork；fork=true。",
+    "url": "https://github.com/flagos-ai/sglang-FL"
+  },
+  "sglang-plugin-FL": {
+    "category": "非算子库",
+    "purpose": "推理框架插件",
+    "basis": "README：SGLang 的 out-of-tree plugin，依赖 FlagGems/FlagCX。",
+    "url": "https://github.com/flagos-ai/sglang-plugin-FL"
+  },
+  "skills": {
+    "category": "非算子库",
+    "purpose": "Agent 技能文档",
+    "basis": "README：给 AI coding agents 用的 FlagOS reusable skills。",
+    "url": "https://github.com/flagos-ai/skills"
+  },
+  "Torch-FL": {
+    "category": "非算子库",
+    "purpose": "设备运行时",
+    "basis": "README：One PyTorch device type across 13 accelerator platforms。",
+    "url": "https://github.com/flagos-ai/Torch-FL"
+  },
+  "TransformerEngine-FL": {
+    "category": "非算子库",
+    "purpose": "训练框架 fork",
+    "basis": "README：TransformerEngine 的插件化 fork；fork=true。",
+    "url": "https://github.com/flagos-ai/TransformerEngine-FL"
+  },
+  "Trident": {
+    "category": "非算子库",
+    "purpose": "实验编译器",
+    "basis": "README：experimental bridge compiling Python/Triton/Torch compute into MLIR/LLVM。",
+    "url": "https://github.com/flagos-ai/Trident"
+  },
+  "verl-FL": {
+    "category": "非算子库",
+    "purpose": "强化学习框架 fork",
+    "basis": "README：verl 的 FlagOS fork；fork=true。",
+    "url": "https://github.com/flagos-ai/verl-FL"
+  },
+  "vllm-FL": {
+    "category": "非算子库",
+    "purpose": "推理框架 fork（已归档）",
+    "basis": "README：vLLM 的 FlagOS fork，已声明归档；fork=true、archived=true。",
+    "url": "https://github.com/flagos-ai/vllm-FL"
+  },
+  "vllm-plugin-FL": {
+    "category": "非算子库",
+    "purpose": "推理框架插件",
+    "basis": "README：vLLM plugin，依赖 FlagGems/FlagCX。",
+    "url": "https://github.com/flagos-ai/vllm-plugin-FL"
+  },
+  "whisper-triton": {
+    "category": "非算子库",
+    "purpose": "语音推理移植",
+    "basis": "README：Whisper CNPort；含少量 Triton kernels，但整体是模型推理移植。",
+    "url": "https://github.com/flagos-ai/whisper-triton"
+  }
+}

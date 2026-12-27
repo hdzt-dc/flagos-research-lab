@@ -1,0 +1,126 @@
+"""Offline integration tests. Tiny Python fixtures; no GitHub, CUDA, or local installs."""
+import os,sys,re,subprocess,unittest,zipfile,tempfile,json,types
+from pathlib import Path
+from unittest.mock import patch,Mock
+import lab,latest,discovery
+A='a'*40
+B='b'*40
+
+def makezip(url,archive,note):
+    repo=url.split('/')[-3]
+    rev=url.split('/')[-1]
+    with zipfile.ZipFile(archive,'w') as z:
+        z.comment=rev.encode()
+        prefix=repo+'-'+rev+'/'
+        z.writestr(prefix+'src/'+latest.LIBS[repo]+'/__init__.py','label='+repr(rev))
+        z.writestr(prefix+'tests/test_softmax.py','def test_softmax(): pass')
+        for op in ('softmax','axpy'):
+            z.writestr(prefix+lab.CATALOG[op]['source'],'# Fixture')
+        z.writestr(prefix+'pyproject.toml','[project]\nname="fixture"')
+
+class Tests(unittest.TestCase):
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root=Path(tmp.name)
+        self.home=self.root/'state'
+        env=patch.dict(os.environ,FLAGOS_LAB_OFFLINE='0')
+        env.start();self.addCleanup(env.stop)
+        self.note=lambda msg:None
+
+    def test_passive_check_reads_only_metadata(self):
+        req=Mock(return_value=([dict(sha=A)],57))
+        idx=discovery.Discovery(self.root,{},lab.CATALOG,req)
+        with patch('latest.fetch') as archive:
+            idx.check_heads()
+            self.assertEqual(req.call_count,2)
+            self.assertEqual(idx.summary()['heads']['FlagGems']['commit'],A)
+            req.return_value=([dict(sha=B)],53)
+            idx.check_heads('FlagBLAS')
+            self.assertEqual(idx.summary()['heads']['FlagBLAS']['commit'],B)
+            self.assertEqual(idx.summary()['heads']['FlagGems']['commit'],A)
+            idx.offline=True
+            idx.check_heads()
+            self.assertEqual(req.call_count,3)
+            archive.assert_not_called()
+
+    def test_head_single_repo(self):
+        req=Mock(return_value=([dict(sha=A)],56))
+        self.assertEqual(latest.head('FlagGems',req),A)
+        self.assertEqual(req.call_args.args[0],'repos/'+discovery.ORG+'/FlagGems/commits?per_page=1')
+        for name in ('Other','../FlagGems','FlagGems/abc','https://example.org'):
+            with self.assertRaises(ValueError):latest.head(name,req)
+        req.assert_called_once()
+        for rev in ('main','../bad','a'*39,'a'*41,None,'A'*40):
+            with self.assertRaises(RuntimeError):latest.head('FlagBLAS',lambda *a:([{'sha':rev}],60))
+        with self.assertRaises(RuntimeError):latest.head('FlagGems',Mock(side_effect=TimeoutError()))
+
+    def test_version_changes_in_separate_interpreters(self):
+        grab=Mock(side_effect=makezip)
+        for n,(repo,rev,hit) in enumerate([('FlagGems',A,False),('FlagGems',A,True),('FlagGems',B,False),('FlagBLAS',A,False)]):
+            key=latest.LIBS[repo]
+            dest=self.root/('run '+str(n));dest.mkdir()
+            env=dict(os.environ)
+            with patch('latest.fetch',grab):
+                src,info=latest.select_source(self.home,dest,repo,rev,env,self.note)
+            self.assertEqual(info['cache_hit'],hit)
+            self.assertEqual(info['commit'],rev)
+            code='import latest,'+key+';latest.verify('+key+');print('+key+'.label)'
+            loaded=subprocess.check_output([sys.executable,'-B','-c',code],cwd=dest,env=env,text=True,encoding='utf8',errors='replace')
+            self.assertEqual(loaded.strip().splitlines()[-1],rev)
+            self.assertEqual(len(info['archive_sha256']),64)
+        self.assertEqual(grab.call_count,3)
+        self.assertEqual([x.args[0] for x in grab.call_args_list],[latest.archive_url('FlagGems',A),latest.archive_url('FlagGems',B),latest.archive_url('FlagBLAS',A)])
+        (self.home/'upstream/FlagGems'/(A+'.zip')).write_bytes(b'corrupted')
+        latest.checkout(self.home,self.root/'clean','FlagGems',A,self.note,grab)
+        self.assertEqual(grab.call_count,4)
+
+    def test_wrong_checkout_rejected(self):
+        with patch.dict(os.environ,LAB_SELECTED_SRC=str(self.root),LAB_COMMIT=A):
+            module=types.SimpleNamespace(__name__='flag_gems',__file__=str(self.root/'old/flag_gems/__init__.py'))
+            with self.assertRaises(RuntimeError):latest.verify(module)
+        for path in ['../bad','src/pkg/../../bad','C:/unsafe','x\\y']:
+            with zipfile.ZipFile(self.root/'bad.zip','w') as z:z.writestr('FlagGems-'+A+'/'+path,'x')
+            with self.assertRaises(ValueError):latest.unpack(self.root/'bad.zip',self.root/'new','FlagGems',A)
+        with self.assertRaises(ValueError):latest.checkout(self.home,self.root/'mismatch','FlagBLAS',A,self.note,lambda u,p,n:makezip(latest.archive_url('FlagGems',B),p,n))
+        self.assertFalse((self.home/'upstream/FlagBLAS'/(A+'.zip')).exists())
+
+    def test_offline_does_not_fall_back_in_online_run(self):
+        with patch.object(lab,'HOME',self.home),patch.object(latest,'head',side_effect=RuntimeError('服务不可用')),patch('environments.prepare') as prepare:
+            lab.lock.acquire()
+            self.assertIsNone(lab.run('softmax',{'uid':'fake'}))
+            self.assertIn('服务不可用',lab.status['message'])
+            prepare.assert_not_called()
+            self.assertFalse(list(self.home.rglob('result.json')))
+
+    def test_both_libraries_runner_reads_real_source_and_saves_provenance(self):
+        # Stub GPU calls. Exercise checkout and result serialisation; separate test checks process imports.
+        for operator in ('softmax','axpy'):
+            repo=lab.CATALOG[operator]['library']
+            mode='repair'
+            base=self.home/mode/'fixture';base.mkdir(exist_ok=True,parents=True)
+            def prepare(home,gems,card,chosen,call,env,note,selected):
+                self.assertIsNotNone(selected)
+                self.assertEqual(Path(env['LAB_SELECTED_SRC']),selected/'src')
+                return sys.executable,selected,dict(mode=chosen,action='reuse',key='fixture')
+            goal=next(iter(lab.selection(operator,'float32','0')))
+            row=dict(dtype=goal[0],rows=goal[1],columns=goal[2],correct=True,speedup=1.0,pytorch_ms=.01,flaggems_ms=.01,flagblas_ms=.01)
+            class Child:
+                def __init__(self,args,**kw):
+                    from io import StringIO
+                    self.stdout=StringIO()
+                    if len(args)>1 and args[1].endswith(('softmax.py','axpy.py')):
+                        folder=Path(args[2])
+                        (folder/'rows.json').write_text(json.dumps([row]))
+                        (folder/'environment.json').write_text(json.dumps(dict(loaded_commit=kw['env']['LAB_COMMIT'])))
+                def wait(self):return 0
+            with patch.object(lab,'HOME',self.home),patch.object(latest,'head',return_value=A) as resolve,patch.object(latest,'fetch',side_effect=makezip),patch('environments.runtime_id',return_value='test-runtime'),patch('environments.prepare',prepare),patch('lab.platform.system',return_value='Linux'),patch('lab.platform.release',return_value='WSL2'),patch('lab.subprocess.Popen',Child),patch('lab.softrows',return_value=[row]),patch('report_table.table',return_value=''):
+                lab.lock.acquire()
+                result=lab.run(operator,dict(uid='sample',driver='fake',memory=8192),'float32','0',mode)
+                self.assertTrue(result,lab.status.get('message'))
+                resolve.assert_called_once_with(repo)
+                self.assertFalse(list(self.home.rglob('tree-*')))
+                self.assertEqual(result['env']['upstream']['commit'],A)
+                self.assertEqual(result['env']['upstream']['library'],repo)
+
+if __name__=='__main__':unittest.main()

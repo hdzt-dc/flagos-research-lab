@@ -1,0 +1,1268 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FlagOS Research Lab · 算子实验台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#15223b;font:14px/1.6 'Segoe UI','Microsoft YaHei',system-ui,sans-serif;font-variant-numeric:tabular-nums;--ink:#182441;--muted:#596981;--edge:#dce3ed;--primary:#2858ce;--mint:#087764;--am:#9c5216}
+header{border-bottom:1px solid var(--edge);background:white}main,header>div{width:min(1256px,94vw);margin:auto}header>div,.line,nav,.brand,.legend,.buttons,summary{display:flex;align-items:center;gap:12px}header>div{height:68px;gap:52px}.brand{font:bold 21px Arial;letter-spacing:-.6px}.brand svg{height:32px}nav{gap:24px;height:100%}nav button{border:0;border-radius:0;height:100%;padding:0 3px;color:var(--muted);font-weight:550;border-bottom:3px solid transparent}nav button.active{color:var(--primary);border-bottom-color:currentColor}.push{margin-left:auto}h1,h2,h3,p{margin:0}h1{font-size:25px;letter-spacing:-.5px}h2{font-size:18px}h3{font-size:15px}small,.muted{font-size:13px;color:var(--muted)}.eyebrow{font-size:13px;font-weight:600;line-height:1.6;color:var(--muted)}.line,.buttons{flex-wrap:wrap}.pagehead{margin:23px 0 16px}.pill{font-size:12px;font-weight:600;color:var(--mint);background:#e3f5ec;padding:4px 10px;border-radius:6px;display:inline-flex;align-items:center;gap:6px}.amber{color:var(--am);background:#fff2dd}.blue{color:#2656b4;background:#eaf1ff}.dot{height:7px;width:7px;background:currentColor;border-radius:50%}
+button,select,.btn{font:inherit;border:1px solid #ccd6e4;border-radius:8px;padding:8px 13px;background:white;color:var(--ink);cursor:pointer;max-width:100%}button:hover,.btn:hover{border-color:var(--primary);color:var(--primary)}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #84aeff}button.primary{background:var(--primary);color:white;border-color:transparent;font-weight:650;min-height:44px}button.primary:hover{background:#1446bb}button.link{color:var(--primary);border:0;background:none;padding:3px 0;font-weight:600}a{color:var(--primary);text-decoration:none}a:hover,button.link:hover{text-decoration:underline}
+[hidden]{display:none!important}.panel{background:white;border:1px solid var(--edge);border-radius:14px;padding:22px 24px;box-shadow:0 2px 3px #18244103;min-width:0}.layout{display:grid;grid-template-columns:minmax(344px, .85fr) minmax(0,1.75fr);gap:18px;align-items:start}.stack{display:grid;gap:16px;min-width:0}.machine{display:grid;grid-template-columns:1.42fr .75fr 1fr;align-items:center;padding:16px 21px;margin-bottom:18px}.machine>div{padding:0 20px;border-right:1px solid var(--edge);min-width:0}.machine>div:first-child{padding-left:0}.machine>div:last-child{border:none;padding-right:0}.machine b{display:block;font-size:16px;line-height:1.5;margin:3px 0}.machine select{font-weight:650;font-size:16px;border:0;padding:2px 0;width:100%;margin:2px 0}.machine small{display:block}.machine svg{width:16px;vertical-align:-3px;margin-right:6px}
+form label,fieldset legend{font-weight:600;display:block;margin:14px 0 6px}select{min-width:0;width:100%;height:41px}fieldset{padding:0;border:0;margin:0;min-width:0}fieldset legend{padding:0;margin:0 0 7px}.two{display:grid;grid-template-columns:1fr 1.45fr;gap:12px}.seg{display:flex;gap:5px;padding:4px;border-radius:9px;background:#eef2f7}.seg button{flex:1;padding:6px 5px;background:transparent;border-color:transparent;font-weight:600;color:var(--muted)}.seg button.active{background:white;color:var(--primary);box-shadow:0 1px 4px #1127521c;border-color:#d9e2f0}.divider{height:1px;background:var(--edge);margin:18px 0 15px}.option{position:relative;font-weight:400;display:flex;align-items:flex-start;gap:9px;margin:9px 0;padding:11px 12px;border:1px solid var(--edge);border-radius:10px;cursor:pointer}.option:has(:checked){background:#f4f8ff;border-color:#406fdf}.option input{accent-color:var(--primary);margin:5px 0 0;flex-shrink:0}.option small{display:block;margin-top:2px}.option b{font-size:14px}.full{width:100%;margin:14px 0 5px}.helper{font-size:13px;margin:8px 0;color:var(--muted)}details>summary{cursor:pointer;font-weight:550;margin:11px 0 4px;justify-content:space-between}summary:after{content:'＋';font-size:16px;color:var(--muted)}details[open]>summary:after{content:'−'}details p{margin:7px 0}summary::-webkit-details-marker{display:none}
+#configTitle{font-size:18px}.health{display:grid;grid-template-columns:repeat(4,1fr);margin-top:16px;gap:12px}.health>div{padding:10px 12px;border-radius:8px;background:#f5f7fa;min-width:0}.health b{display:block;font-size:14px;margin-top:4px;overflow-wrap:anywhere}.ok{color:var(--mint)}.warn{color:var(--am)}.notice{background:#f0f5ff;padding:11px 14px;color:#244c97;border-radius:8px;font-size:13px;margin-top:13px;white-space:pre-line;overflow-wrap:anywhere}.notice.bad{background:#fff5e7;color:#8a4918}.bad b{color:#8a4918}
+.steps{display:flex;gap:8px;margin:16px 0 12px}.steps>div{flex:1;min-width:0;line-height:1.5;font-size:13px;color:var(--muted)}.steps i{display:block;height:5px;background:#e7ebf2;margin-bottom:8px;border-radius:4px}.steps .past i{background:#168670}.steps .now i{background:#3765da}.steps .now{color:#2858ce;font-weight:650}.steps .failed i{background:#c66826}pre{border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:245px;overflow:auto;background:#14223b;color:#dbe6f9;padding:14px;font:13px/1.65 Consolas,monospace}#status{font-weight:600;overflow-wrap:anywhere}
+.result-title{font-size:20px}.kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin:20px 0}.kpis>div{border-right:1px solid var(--edge)}.kpis>div:last-child{border:0}.kpis b{display:block;font-size:clamp(21px,2vw,30px);letter-spacing:-.6px;font-weight:650;line-height:1.5}.kpis em{font-size:14px;font-weight:500;font-style:normal;margin-left:3px}.legend{font-size:12px;color:#40506a;flex-wrap:wrap;gap:15px}.legend span:before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:#a7b9d3}.legend span:last-child:before{background:#3766d7}
+#bars{margin:10px -10px}.group{display:grid;grid-template-columns:minmax(105px,1.1fr) 3.5fr 75px;align-items:center;width:100%;padding:10px;gap:13px;text-align:left;border:1px solid transparent;background:white}.group.selected{background:#f3f7ff;border-color:#deE7fc}.pair{display:grid;gap:5px}.rail{display:flex;align-items:center;gap:10px;font-size:12px}.scale{flex:1}.bar{height:10px;background:#a7b9d3;border-radius:0 3px 3px 0}.bar.fg{background:#3766d7}.rail span{min-width:72px;text-align:right;color:#3b4963}.group>strong{text-align:right}.group small{display:block}.metric{padding:13px 0;display:flex;align-items:center;gap:14px;border-bottom:1px solid #ecf0f6}.metric:last-child{border:0}.metric .push{text-align:right}.scroller{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:13px}th,td{padding:10px;border-bottom:1px solid #e5ebf4}th{font-weight:600;background:#f4f7fb}td:first-child,th:first-child{text-align:left}.tabs{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tabs button{font-size:13px}.tabs .active{color:var(--primary);background:#eef4ff;border-color:#cad9ff}
+#saved .panel,#devices .panel{margin-bottom:16px}#saved select{width:auto}footer{font-size:12px;color:var(--muted);margin:22px 0 28px}.foot{display:flex;gap:16px;flex-wrap:wrap}dialog{border:1px solid var(--edge);border-radius:16px;max-width:min(510px,92vw);color:var(--ink);padding:25px;box-shadow:0 14px 90px #0f193337}dialog::backdrop{background:#0b1c385c}dialog p{margin:14px 0;white-space:pre-line}dialog .buttons{justify-content:flex-end}.historyRow{display:flex;gap:15px;flex-wrap:wrap;align-items:center;padding:15px 0;border-bottom:1px solid var(--edge)}.historyRow:last-child{border:0}.historyRow p{flex:1;min-width:200px}.empty{padding:22px;background:#f7f9fc;border-radius:10px;text-align:center;margin-top:16px}#log:empty{display:none}#planText{line-height:1.8}.devicegrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.devicegrid>section{min-width:0}
+@media(max-width:1000px){.layout{grid-template-columns:332px minmax(0,1fr)}.panel{padding:17px}.health{grid-template-columns:1fr 1fr}.machine{grid-template-columns:1.4fr 1fr 1fr}.machine>div{padding:0 12px}.group{grid-template-columns:92px 1fr 55px;gap:6px}.kpis{gap:8px}.kpis b{font-size:21px}header>div{gap:24px}}
+@media(max-width:790px){.layout,.devicegrid{grid-template-columns:1fr}.machine{grid-template-columns:1fr 1fr;gap:15px}.machine>div:first-child{grid-column:1/-1;border:0}.machine>div{padding:0}.machine>div:last-child{padding-left:10px}header>div{gap:18px;flex-wrap:wrap;height:auto;padding-top:12px}nav{order:3;width:100%;height:42px}h1{font-size:22px}.pagehead{margin:14px 0}.kpis{gap:8px}.kpis b{font-size:19px}.kpis small{font-size:12px}.group{grid-template-columns:85px 1fr 53px}.rail span{min-width:52px}.group small{font-size:11px}.panel{padding:15px}.steps>div{font-size:12px}.rowName{font-size:12px}.brand{font-size:18px}}
+.syncbar{flex-wrap:wrap}#registry p{overflow-wrap:anywhere}#syncDate{margin:5px 0 0}#syncError{margin-top:12px;color:#914814;overflow-wrap:anywhere}
+#syncIssues{margin-top:12px;padding:10px 14px;background:#fff9ee;border:1px solid #f6dfb5;border-radius:9px;color:#7b4810}
+#syncIssues summary{font-weight:600;cursor:pointer}.issueItem{display:flex;gap:9px;align-items:center;flex-wrap:wrap;border-top:1px solid #ecdfc9;padding:9px 0;font-size:14px}.issueItem span{flex:1 1 240px;overflow-wrap:anywhere}.issueItem button{color:#174bb0;white-space:nowrap}
+#changesPane{margin-top:14px}#changeLog{max-height:205px;overflow:auto}.changeEntry{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid var(--edge)}.changeEntry>span{overflow-wrap:anywhere}
+.reglayout{display:grid;grid-template-columns:282px minmax(0,1fr);gap:20px;margin:18px 0;align-items:start}.libside,.optable{min-width:0}.reglayout input[type=search]{border:1px solid #ccd6e4;border-radius:8px;width:100%;min-width:0;padding:10px 12px;color:inherit;font:inherit;outline-offset:2px}#libQuery{margin:14px 0 10px}#repoModes{gap:8px;display:flex;margin:0 0 10px}#repoModes button{flex:1;padding:6px 8px}#libList{max-height:640px;overflow:auto}.reglayout button.chosen{background:#ebf2ff;color:#1b4bbe;font-weight:600}.libside #libList button{display:flex;width:100%;gap:5px;align-items:center;text-align:left;padding:10px 9px;border:0;overflow-wrap:anywhere}.libside #libList button small{margin-left:auto;flex-shrink:0}.opfilters{display:grid;grid-template-columns:1fr 155px;gap:12px;margin:16px 0 12px}.regLine{display:grid;grid-template-columns:minmax(140px,1fr) 185px 112px 76px;gap:10px;min-height:65px;border-bottom:1px solid var(--edge);align-items:center}.regLine .regName{min-width:0;overflow-wrap:anywhere}.regLine .regName b{font-size:15px}.regLine small{display:block}.reglinks{display:flex;align-items:center;gap:12px}.reglinks a,#upstream{color:#254fa9;font-size:14px;text-underline-offset:3px}.regLine button{padding:6px 10px;justify-self:end}.runHere{font-weight:600;color:var(--primary)}.regLine .pin{border:0;font-size:14px;color:#49618d}.regpager{justify-content:center;margin:17px auto}.regEmpty{padding:35px 0;text-align:center;color:var(--muted)}#registry .helper{white-space:pre-line}#registry details p{margin:10px 0}#registry summary{cursor:pointer}#libraryLink{background:none;border:none;color:var(--primary);padding:0;font-size:14px;font-weight:600}.recipeRow{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}.recipeRow button{font-size:14px;padding:0;border:0;background:none;color:var(--primary)}#releaseInfo{margin:6px 0 2px;color:#1e547d}#refTag{overflow-wrap:anywhere}
+@media(max-width:920px){.reglayout{grid-template-columns:215px minmax(0,1fr);gap:12px}.regLine{grid-template-columns:1fr auto auto}.reglinks{grid-column:1;grid-row:2}.regLine{padding:10px 0}.regLine button{grid-row:1/3}.regLine .pin{grid-column:3}.regLine button:first-of-type{grid-column:2}header>div{gap:18px}nav{gap:14px}}@media(max-width:760px){.reglayout{grid-template-columns:1fr}#libList{max-height:168px}#registry .line{flex-wrap:wrap}nav{overflow:auto;gap:16px;white-space:nowrap}.opfilters{grid-template-columns:1fr 124px}.syncbar .push{margin-left:0}#refTag{margin-left:0}.regLine{gap:6px}.reglinks{gap:7px}.regLine button{padding:6px 4px}}
+
+#storageLab:not([hidden]){display:grid;gap:16px}#storageLab .panel{display:grid;gap:12px}#storageLab code,#location{overflow-wrap:anywhere;white-space:pre-wrap;font:13px/1.65 Consolas,monospace;color:#465876}#storePath{font-size:15px;margin-right:auto;color:var(--ink)}#storeMsg:empty{display:none}#storeMsg{color:var(--ok);overflow-wrap:anywhere}#storeMsg.problem,#storageLab button.red,#storeConfirm.red{color:#b52c35}#storeConfirm.red{background:#fff2ef;border-color:#c43945}#storageLab .helper{margin:0}#storeStats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:7px}#storeStats b{font-size:22px;display:block}#storeStats small:before{content:'';display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;background:var(--swatch)}.storageBar{display:flex;height:9px;border-radius:4px;overflow:hidden;background:#e9eef6;gap:2px}.storageBar span{background:var(--swatch)}.storeRow{display:grid;gap:7px;border-top:1px solid var(--edge);padding:15px 0 12px}.storeRow:last-child{padding-bottom:0}.storeRow .line{gap:10px}.storeRow button{font-size:13px;padding:6px 11px}.storeRow .used{font-weight:600;min-width:84px;text-align:right;font-size:15px}.storeRow summary{display:inline-flex;color:var(--primary)}.storeRow summary:after{margin-left:8px}.storeRow code{display:block;user-select:all}.storeRow small{overflow-wrap:anywhere}.storeRow input,#storeInput{font:inherit;min-width:0;border:1px solid #cdd7e5;background:white;border-radius:8px;padding:8px 12px;flex:1 1 240px}.storeRow table{font-size:13px;table-layout:fixed;width:100%}.storeRow td{overflow-wrap:anywhere;padding:8px 6px}.storeRow td:nth-child(3){width:7.5em}.storeRow td:last-child{width:43%;font:12px/1.6 Consolas,monospace}.storeRow details{margin:0}#storeConfig:not([hidden]){background:#f5f8fd;padding:15px;border-radius:8px;display:grid;gap:9px}#storeDialog{width:min(500px,94vw);overflow-wrap:anywhere}#storeDialog p{white-space:pre-wrap}#storeDialog .buttons{justify-content:flex-end}#storageLab .tagline{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.storageFocus{color:var(--primary)}#storageLab .storeActions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.storeJump{display:flex;justify-content:flex-end;margin-top:8px}@media(max-width:920px){header>div{gap:16px}nav{gap:15px}}@media(max-width:825px){header>div{flex-wrap:wrap;height:auto;padding-top:12px}nav{order:3;width:100%;overflow:auto;height:45px}nav button{white-space:nowrap}#storeStats{grid-template-columns:1fr 1fr}.storeRow .used{text-align:left}.storeRow td:last-child{width:31%}.storeRow td:nth-child(3){width:5em}.storeRow table{font-size:12px}}
+
+#storageLab .line{flex-wrap:wrap}#storageLab .panel{gap:12px}#storageLab h3{font-size:15px;margin:0}#storageLab .currentEnv{color:var(--primary)}
+#storageLab .storeRow td,#storageLab .storeRow th{text-align:left;white-space:normal}
+#storageLab summary{cursor:pointer}#storageLab .storeRow details>div{overflow:auto;max-height:360px}
+#storageLab .storeRow table{min-width:510px}#storageLab .storeRow th{background:#f4f7fc}
+#storageLab .storeRow .line{flex-wrap:wrap}#storageLab .storeRow .used{margin-left:auto}
+#storageLab .storeRow .storeActions{margin-left:12px}#storageLab .storeRow .red{border:0;background:#fff4f3}
+#storeMsg{color:#087764}#storeDialog p{white-space:pre-wrap}#storageLab .storeRow small{font-size:13px}
+#storageLab .storeRow summary{list-style:revert}#storeConfig[hidden],#storageLab[hidden]{display:none!important}
+@media(max-width:860px){nav{gap:16px;flex-wrap:nowrap;overflow-x:auto}nav button{flex-shrink:0}}
+#syncLog{border-top:1px solid var(--edge);padding-top:13px;margin-top:14px}#syncLog summary{cursor:pointer;font-weight:600}#syncLog pre{max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f6fb;padding:12px 15px;font:13px/1.65 Consolas,monospace;border-radius:9px}#syncLog .line{flex-wrap:wrap;margin-top:10px}#syncLog p{margin:4px 0}#syncDate{line-height:1.8}
+#libList button{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:3px;white-space:normal;overflow-wrap:anywhere;line-height:1.45;font-weight:600}
+#libList button small{margin:0;font-weight:400;color:#465874;line-height:1.5;white-space:normal;text-align:left}
+#syncLog #syncLogText,#detailLog #log{background:#f1f5fa;color:#162942;font:14px/1.7 Consolas,"Microsoft YaHei",monospace;white-space:pre-wrap;overflow-wrap:anywhere;opacity:1}
+#repoPicker{width:100%;max-width:100%;min-width:0}#repoHint{margin:6px 0 12px;color:#405572}
+#runConfig[hidden],#browseSelected[hidden]{display:none}
+#libList button{display:block!important;text-align:left;width:100%;white-space:normal}
+#libList button small{display:block;white-space:normal;line-height:1.5}
+#syncLog pre{color:#223554!important;background:#f3f6fb!important}
+[hidden]{display:none!important}
+#summaryBar{padding-top:12px}#winEntry{padding:10px 18px;margin-top:10px;font-size:13px}
+#category{margin:12px 0 8px}#profile{overflow-wrap:anywhere}#profile details{padding:12px 0}
+#profile pre,.failed pre,.historyRow pre{white-space:pre-wrap;max-height:340px;overflow:auto}
+#profile p{line-height:1.65;margin:10px 0}
+#profile .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin:12px 0}
+#profile .facts>*{background:#f3f6fa;border-radius:8px;padding:10px;min-width:0}
+#profile .facts a{display:block;font-size:12px}
+.failed{border-left:3px solid #ba5211;padding:12px 16px;margin:14px 0;background:#fff8ef;overflow-wrap:anywhere}
+.historyRow small{display:block;overflow-wrap:anywhere}.historyRow>*{min-width:0}
+#profile article{max-height:62vh;overflow:auto;padding-right:12px}
+#profile article li{margin-left:22px}
+#registry .syncbox{padding:12px 20px;margin-top:10px}
+#registry .libside button{overflow-wrap:anywhere}
+#patchRow{font-size:13px;color:#87440b}
+#desk .panel{padding:18px}#desk .empty{padding:24px}
+</style></head>
+<body>
+<header><div><div class=brand><svg viewBox="0 0 36 36" fill="none" aria-hidden=true><rect width="36" height="36" rx="10" fill="#2858ce"/><path d="M10 27V9H27L23 15H10M10 20H21L18 24H10" stroke="white" stroke-width="2.6" stroke-linejoin="round"/></svg>FlagOS Research Lab</div>
+<nav><button class=active id=deskTab>实验台</button><button id=registryTab>FlagOS 仓库</button><button id=savedTab>实验记录</button><button id=devicesTab>环境</button></nav>
+<span class="push pill" id=connection>连接本机中</span></div></header>
+<main><button id=storageLabTab hidden></button><div id=summaryBar class=helper></div>
+<section class="panel" id=winEntry hidden>
+<strong>Windows 浏览模式</strong>　可查看仓库和示例。GPU 实验需要已有的 WSL 2 和 Ubuntu。
+<button id=openUbuntu>启动 Ubuntu 实验台</button><span id=ubuntuNote></span>
+</section>
+<div class="pagehead line"><h1 id=heading>算子实验</h1><button class="push link" id=guide>使用说明</button></div>
+<div id=machineBox class="panel machine" hidden>
+<div><span class=eyebrow>计算设备</span><select id=device aria-label="选择显卡"></select><small id=host>正在读取系统信息…</small></div>
+<div><span class=eyebrow>显卡显存 · 总量</span><b id=vram>读取中</b><small id=driver></small></div>
+<div><span class=eyebrow id=driveTitle>实验所在盘 · 可用磁盘空间</span><b id=space>正在检测</b><small id=storageInfo></small></div>
+</div>
+<div id=desk class=layout>
+<section class=panel>
+<div class=line><h2 id=configTitle>实验配置</h2><button type=button class=push id=libraryLink>查看仓库</button></div>
+<form id=config>
+<label for=repoPicker>实验库</label>
+<select id=repoPicker></select>
+<p id=repoHint class=helper aria-live=polite></p>
+<button id=browseSelected type=button hidden>查看仓库目录 →</button>
+<div id=runConfig>
+<label for=op>算子</label><select id=op></select>
+<label id=patchRow hidden><input type=checkbox id=patchOpt> 使用兼容副本 · 仅 SM 12.0 / ac2db1735958，跳过 Hopper GEMM 导入，保留 AXPY 校验。仅单次在线实验。</label><p id=description class=helper></p>
+<div id=runSource class=helper style="margin:8px 0 12px;padding:10px 12px;border-left:3px solid #3161ca;background:#f0f5ff;color:#223f68;border-radius:4px" role=status>运行时只下载所选库，同一版本复用。</div>
+<div class=two><div><label for=dtype>数据精度</label><select id=dtype></select></div><div><label for=shape>输入规模</label><select id=shape></select></div></div>
+<div class=divider></div>
+<fieldset><legend>怎样准备环境？</legend>
+<label class=option><input name=mode type=radio id=repair checked><span><b>复用并补齐</b><small>沿用兼容的 Python 包，缺少的装进独立目录。</small></span></label>
+<details id=advanced><summary>高级设置 · 切换环境、导入导出与对比</summary><label class=option><input name=mode type=radio id=standard><span><b>标准环境包</b><small>使用可信的预配包；没有包时首次联网构建。</small></span></label>
+
+<div class=recipeRow><button id=configOut type=button>导出实验配置</button><button id=configIn type=button>载入实验配置</button><input type=file id=loadRecipe accept=".json" hidden></div>
+<p class=helper>只传实验参数；再次运行时会重新检查最新版，不锁定历史代码。</p><label for=task>实验方式</label><select id=task><option value=run>单次实验</option><option value=ab>对比两种环境 · 交替运行 4 轮</option><option value=prepare>只准备环境，验证后停止</option><option value=export>导出固定版备份（非最新代码）</option></select>
+<p class=helper id=taskHelp></p><div class=foot><a id=src target=_blank rel=noopener>算子源码 ↗</a><a id=official target=_blank rel=noopener>官方测试 ↗</a><a id=bench target=_blank rel=noopener>上游跑分 ↗</a></div></details>
+</fieldset><button class="primary full" type=submit id=go disabled>检查中…</button>
+<small id=cost></small></div>
+</form></section>
+<div class=stack>
+<section class=panel id=environment>
+<div class=line><h2>环境检查</h2><span id=modeTag class="pill blue">读取中</span><button id=refresh class="link push">重新检测</button></div>
+<details><summary>查看系统与依赖</summary><div id=health class=health></div><div id=alert class=notice hidden></div>
+</details><details id=more><summary>依赖版本与存储位置</summary><div id=packages></div><p class=helper id=location></p></details><div class=storeJump><button type=button class=link id=storageJump>管理环境与磁盘空间 ↗</button></div>
+</section>
+<section class=panel id=progress hidden>
+<div class=line><h2 id=job>正在运行</h2><span class=push id=elapsed></span></div>
+<div id=steps class=steps></div><p id=status role=status></p><p id=advice class=helper></p>
+<div id=rounds class=scroller></div>
+<details id=detailLog><summary>技术日志</summary><pre id=log></pre></details></section>
+<section class=panel id=result>
+<div class=line><h2 class=result-title id=resultTitle>实验结果</h2><span id=source class="pill amber">示例</span><button class="push link" id=replay>复用参数 ↗</button></div>
+<p class=helper id=where></p>
+<div id=blank class=empty hidden></div>
+<div id=chart>
+<div class=kpis id=stats></div>
+<div class=line><h3>单次耗时 <small>μs · 越短越好</small></h3><div class="legend push"><span>PyTorch</span><span id=libname>FlagGems</span></div></div>
+<div id=bars></div>
+<p class=helper id=interpret></p>
+<details><summary>精度误差与逐轮计时</summary><div class=scroller id=rawtable></div><p class=helper id=accuracy></p></details>
+<details><summary>复现实验参数</summary><div id=recipe></div></details>
+<div class=divider></div><div class=buttons><button id=repeat>按此配置再跑一次</button><button id=save>导出结果 JSON</button><button id=back class="link push" hidden>回到当前选择</button></div>
+<div id=prior></div></div></section>
+</div></div>
+<section id=registry hidden>
+<div id=inventoryState class=helper></div><details class="panel syncbox"><summary>同步详情</summary>
+ <div class="line syncbar"><div><h2 id=syncTitle>读取本地目录</h2><p id=syncDate class=helper></p></div>
+ </div>
+ <div id=syncError role=status hidden></div>
+ <details id=syncIssues hidden><summary id=issueCount>未更新的项目</summary><div id=issueList></div></details>
+ <details id=syncLog><summary>检查日志</summary>
+ <div class=line><p class=helper>保留最近 8 次检查的请求记录，仅在本机保存。</p><button id=logSave disabled>导出检查日志</button></div>
+ <pre id=syncLogText>展开后读取本机记录</pre></details>
+ <details id=changesPane><summary>最近的变化</summary><div id=changeLog></div></details>
+</details>
+<div class=reglayout>
+ <aside class="panel libside">
+ <h2>仓库目录</h2>
+ <select id=category aria-label="按用途筛选"><option value="">全部用途</option><option>实验库（已接入）</option><option>算子/内核库（未接入）</option><option>算子库变体</option><option>非算子库</option><option>待核对</option></select><input id=libQuery type=search placeholder="搜索名称或用途" aria-label="搜索仓库">
+ <div class=buttons id=repoModes><button id=keyRepos>已扫描</button><button id=everyRepo>全部</button></div>
+ <div id=libList></div>
+ </aside>
+ <div class="panel optable">
+ <div class=line><h2 id=currentRepo>FlagGems</h2><a id=upstream target=_blank rel="noreferrer noopener">GitHub ↗</a></div>
+ <div id=profile></div><details id=clues><summary>自动发现线索（未验证）</summary><p id=repoInfo class=helper></p>
+ <details id=examplesFound hidden><summary id=exampleCount>上游示例</summary><input type=search placeholder="搜索文件名或路径" id=exampleQuery aria-label="搜索示例"><div id=examplePaths style="max-height:225px;overflow:auto;overflow-wrap:anywhere"></div></details>
+ <div class=opfilters><input type=search placeholder="搜索算子，如 mm、abs、softmax" id=opQuery aria-label="搜索算子"><select id=regFilter aria-label="按接入状态筛选"><option value=any>全部条目</option><option value=run>可配置实验</option><option value=todo>待接入</option><option value=pin>已关注</option><option value=new>近期变化</option></select></div>
+ <div class=line><span id=shownCount class=muted></span><span id=refTag class="push muted"></span></div>
+ <div id=opRows></div>
+ <div class="line regpager"><button id=prevOps>上一页</button><span id=pageOps></span><button id=nextOps>下一页</button></div>
+ </details><details><summary>检测范围与版本</summary><p>目录读取 GitHub 的 flagos-ai 公开仓库。启动联网检查，页面可见时约每 15 分钟核对组织名单。根据上游变化和访问限制分批获取文件索引。打开仓库时自动检查过期索引。各库时间独立，失败时保留原记录。识别测试文件、实现与基准文件的命名线索，示例与 Notebook 按路径单独列出，最多 400 个。候选可能包含辅助函数，也可能漏掉合并在同一文件内的算子。</p><p>“可配置”表示已匹配实验方法。点击运行时按所选库的最新提交下载并校验。待接入条目可以关注，下载接入草稿（版本与文件路径），不能直接运行。后台仅查目录。确认运行后，从 GitHub 获取所选仓库的源码并执行上游代码。</p></details>
+ </div>
+</div>
+</section>
+
+<section id=saved hidden><div class=panel><div class=line><h2>运行历史</h2><button id=import class=push>导入记录</button><input id=file type=file hidden accept=".json"></div><div id=historyList></div></div><div class=panel><h2>随附历史示例</h2><p class=helper>这些是此前保存的实验数据，不是这次运行的成绩。</p><div id=sampleList></div></div></section>
+<section id=devices hidden><div class=devicegrid>
+<section class=panel><h2>本机存储</h2><div id=disks></div><div id=limits class=notice></div></section>
+<section class=panel><div class=line><h2>显卡数据读写</h2><span id=probeTag class="pill blue">未检测</span></div><p class=helper>通过两种临时环境把 1 MiB 数据写入显存再读回。只验证数据传输，不代表算子性能。需要 Windows Python。</p>
+<div id=probeResult></div><button id=probe class="primary full">开始显卡自检</button><p class=helper>只在临时目录操作，不联网，结束后自动清理。请预留约 1 GiB。</p></section></div>
+<div class=panel><h2>运行条件</h2><div id=issues></div></div></section>
+<section id=storageLab hidden>
+<section class="panel storageOverview">
+<div class=line><h2>实验存储位置</h2><span class="pill blue" id=storeBadge>本机</span><button id=scanStorage class="push link">重新统计</button></div>
+<details><summary>目录与迁移</summary><div class=line><button id=copyRoot>复制位置</button><code id=storePath></code><button class=link id=showRoot>打开目录 ↗</button><button id=editRoot>更改位置</button></div>
+</details><div id=storeStats></div><div class=storageBar id=storeBar></div>
+<p class=helper id=storeInfo></p>
+<div id=storeConfig hidden>
+<p class=helper>建议使用 Ubuntu 内的目录。Windows 数据盘需支持 WSL 软链接，检查通过不代表所有依赖均兼容。</p>
+<label for=storeInput>新位置的上级文件夹</label>
+<div class=line><input id=storeInput placeholder="例如 D:\Experiments 或 ~/Experiments" autocomplete=off maxlength=580><button id=applyRoot class=primary>检查并切换</button><button id=resetRoot>恢复默认</button></div>
+<p class=helper>自动创建 FlagOS-Lab-Data 子目录。切换不搬移旧文件，原环境可切回使用；新位置可能重新下载数 GB。记录和配置留在原处。</p>
+<p class=helper id=defaultRoot></p></div>
+<p role=status id=storeMsg></p></section>
+<section class=panel><div class=line><h2>实验环境</h2><span id=storeFocus class="pill blue"></span></div>
+<p id=basePython class=helper></p>
+<div id=envRows></div><p class=helper>依赖来源根据安装目录判断，表示当前从哪里读取，不是安装流水。在线实验另行加载所选提交的源码。</p></section>
+<section class=panel><h2>下载与编译缓存</h2><p class=helper>清理后，下次可能需要重新下载源码、依赖或编译算子。</p><div id=cacheRows></div></section>
+<details class=panel><summary>保留项目</summary><p class=helper>实验记录、导出的包和管理工具不随环境清理。统计只含列出的目录，按文件大小计算，不代表 Windows 实际可释放空间。</p><div id=keepRows></div></details>
+</section>
+<dialog id=storeDialog><h2 id=storeTitle></h2><p id=storeQuestion></p><div class=buttons><button id=storeCancel>取消</button><button class=primary id=storeConfirm>确认</button></div></dialog>
+
+<footer class=foot><span>FlagOS Research Lab · 独立研究工具</span><span>仅本机运行</span><span class=push>结果默认保存在本机，不自动上传</span></footer></main>
+<dialog id=modal><h2 id=modalTitle></h2><p id=question></p><div class=buttons><button id=cancel>返回</button><button class=primary id=confirm>确认运行</button></div></dialog>
+<script>
+
+const $=id=>document.getElementById(id),txt=(id,v)=>$(id).textContent=v
+const ui=(tag,klass='',s)=>{const el=document.createElement(tag);if(klass)el.className=klass;if(s!==undefined)el.textContent=s;return el}
+const get=async path=>{let r=await fetch(path);if(!r.ok)throw Error(String(r.status));return r.json()}
+const gib=b=>b==null?'未确认':(b/1073741824).toFixed(1)+' GiB'
+const modeName=k=>({standard:'标准环境包',repair:'复用并补齐',offline:'预装环境'}[k]||'历史环境')
+function phaseSummary(parts){
+ return Object.entries({setup:'准备环境',cuda:'验证 CUDA',official:'官方测试',bench:'校验与计时'}).filter(([k])=>Number.isFinite(parts?.[k])).map(([k,label])=>label+' '+parts[k].toFixed(1)+' 秒').join('　·　')
+}
+const prepLabel=k=>({build:'首次构建',repair:'补装',unpack:'解包',reuse:'复用',cache:'再次使用',legacy:'预装'}[k]||'准备')
+const prec=v=>String(v).replace('torch.','').replace('float','FP').replace('all','全部精度')
+const dims=(op,x,y)=>op==='axpy'?'N = '+y.toLocaleString():op==='mm'?x+' × '+y+' × 512':x+' × '+y
+const timing=t=>t.flaggems_ms??t.flagblas_ms
+const us=t=>(t*1000).toFixed(t>.1?1:2)
+const timeStamp=r=>String(r.env.date||'').replace(/^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2}).*/,'$1-$2-$3 $4:$5:$6')
+function metric(root,k,v,cls=''){
+ const item=ui('div');item.append(ui('small','',k),ui('b',cls,v));root.append(item)
+}
+function entry(root,k,v,cls=''){
+ const item=ui('div','metric');item.append(ui('span','',k),ui('b','push '+cls,v));root.append(item)
+}
+function table(id,heads,rows){
+ const root=$(id),t=ui('table'),h=t.createTHead().insertRow(),body=t.createTBody()
+ for(const x of heads)h.append(ui('th','',x))
+ for(const row of rows){const tr=body.insertRow();for(const x of row)tr.insertCell().textContent=x}
+ root.replaceChildren(t)
+}
+let catalog={},host={},report,historyRows=[],examples=[],imports=[],current,row,origin='',serial=0,waiting=false,modeChanged=false,prevJob='',shown='',timer=null,probe=null
+const op=()=>$('op').value,spec=()=>catalog[op()],card=()=>host.cards?.find(c=>c.index===$('device').value),mode=()=>$('standard').checked?'standard':'repair'
+function page(name){
+ if(name==='storageLab')name='devices'
+ if(name==='devices')storageTask(()=>refreshStorage())
+ for(const k of ['desk','registry','saved','devices','storageLab']){$(k).hidden=k!==name;$(k+'Tab').classList.toggle('active',k===name)}
+ $('machineBox').hidden=$('storageLab').hidden=name!=='devices'
+ $('winEntry').hidden=host.os!=='Windows'||name!=='desk'
+ txt('heading',{desk:'算子实验',registry:'FlagOS 仓库',saved:'实验记录',devices:'环境',storageLab:'环境管理'}[name])
+ window.scrollTo({top:0})
+}
+for(const k of ['desk','registry','saved','devices','storageLab'])$(k+'Tab').onclick=()=>page(k)
+let selectedLibrary='FlagGems'
+function updatePicker(){
+ const counts=new Map()
+ for(const v of Object.values(catalog))counts.set(v.library,(counts.get(v.library)||0)+1)
+ const names=new Set(counts.keys())
+ const picker=$('repoPicker')
+ if(!names.has(selectedLibrary))selectedLibrary=spec()?.library||'FlagGems'
+ const ordered=[...names].sort((a,b)=>Number(counts.has(b))-Number(counts.has(a))||a.localeCompare(b))
+ const key=JSON.stringify(ordered.map(name=>[name,counts.get(name)]))
+ if(picker.dataset.key!==key){
+   picker.replaceChildren(...ordered.map(n=>new Option(n+(counts.has(n)?' · '+counts.get(n)+' 项可配置':''),n)))
+   picker.dataset.key=key
+ }
+ picker.value=selectedLibrary
+ const ready=counts.has(selectedLibrary)
+ $('runConfig').hidden=!ready
+ $('browseSelected').hidden=ready
+ txt('repoHint',ready?'仅显示已接入的实验库':selectedLibrary+' · 尚无可运行的实验配置，可查看已收录的文件和候选算子。')
+}
+function choose(lib,which){
+ selectedLibrary=lib
+ updatePicker()
+ $('op').replaceChildren(...Object.entries(catalog).filter(([_,v])=>v.library===lib).map(([k,v])=>new Option(v.name+' · '+v.category,k)))
+ if(catalog[which]?.library===lib)$('op').value=which
+ inputs()
+}
+function inputs(){
+ const v=spec()
+ $('dtype').replaceChildren(...v.dtypes.map(s=>new Option(prec(s),s)),new Option('全部','all'))
+ $('shape').replaceChildren(...v.shapes.map(([a,b],i)=>new Option(dims(op(),a,b),String(i))),new Option('全部','all'))
+ $('shape').value='1'
+ $('patchRow').hidden=op()!=='axpy';$('patchOpt').checked=false
+ txt('description',v.description+(v.verified?' 旧版有实测记录，新提交需重新验证。':' 尚未在本工具中完成 GPU 实测。'))
+ const branch=feed?.repos?.find(r=>r.name===v.library)?.branch||'HEAD'
+ $('src').href=webRef(v.library,branch,v.source);$('official').href=webRef(v.library,branch,v.official_test.split('::')[0]);$('bench').href=webRef(v.library,branch,v.benchmark)
+}
+function setupDevice(){
+ const slot=$('device').value,cards=host.cards||[]
+ $('device').replaceChildren(...(cards.length?cards.map(c=>new Option(c.name+(cards.length>1?' #'+c.index:''),c.index)):[new Option('未发现 NVIDIA 显卡','none')]))
+ if(cards.some(c=>c.index===slot))$('device').value=slot
+ const c=card()
+ txt('vram',c?(c.memory/1024).toFixed(2)+' GiB':'无法读取')
+ txt('driver',c?'计算能力 '+c.cap+' · 驱动 '+c.driver:'请检查驱动')
+ txt('host',host.wsl?'Ubuntu · WSL 2':host.os==='Windows'?'Windows · 诊断模式':'Linux · 本机计算')
+}
+function space(d){
+ const b=d.host
+ txt('driveTitle',b?(b.volume+' '+(d.kind==='wsl'?'· WSL 所在盘':'· 实验盘')+' · 可用磁盘空间'):'Windows 宿主盘 · 可用磁盘空间')
+ txt('space',b?gib(b.available):'未确认')
+ txt('storageInfo',b?'总容量 '+gib(b.size)+' · 不含其他盘':'无法定位 Ubuntu 虚拟磁盘所在盘')
+ $('disks').replaceChildren()
+ if(b){entry($('disks'),'实验所在盘',b.volume);entry($('disks'),'该盘总容量',gib(b.size));entry($('disks'),'该盘可用空间',gib(b.available))}
+ else entry($('disks'),'Ubuntu 所在 Windows 盘','未确认','warn')
+ if(d.kind==='wsl'){
+  entry($('disks'),'WSL 文件系统剩余额度',gib(d.free));entry($('disks'),'WSL 文件系统总额度',gib(d.total))
+ }
+ entry($('disks'),'空间初筛上限',gib(d.usable))
+ txt('limits',d.kind==='wsl'?'Ubuntu 的虚拟磁盘按需增长。WSL 剩余额度不是 Windows 硬盘剩余空间。'+(b?'检查时取两者较小值，实际还需为临时文件留空间。':'无法核对时，请在 Windows 的“此电脑”确认存放 Ubuntu 的硬盘。'):'这里是实验目录所在盘的磁盘空间。显存供 GPU 计算使用，系统内存供正在运行的程序使用。')
+}
+function readiness(){
+ const active=typeof catalog!=='undefined'&&catalog[op()]
+ if(active){
+  const backup=$('task').value==='export', lib=active.library
+  const version=feed?.heads?.[lib]
+  const commit=/^[a-f0-9]{40}$/.test(version?.commit)?version.commit:null
+  const label=host.busy&&host.op===op()&&host.current_commit?'本次锁定 '+host.current_commit.slice(0,12):commit?'最近检测 '+commit.slice(0,12):version?.error?'暂时连不上 GitHub，运行时重试':'运行时检查最新提交'
+  txt('runSource',host.offline_mode?'离线预装模式 · 不检查新版':backup?'导出固定版备份 · 不用于在线实验':lib+' · GitHub 默认分支最新版\n'+label+' · 同版复用缓存')
+  $('runSource').style.whiteSpace='pre-line'
+  const at=backup?policy[lib]:commit||feed?.repos?.find(m=>m.name===lib)?.branch||'HEAD'
+  for(const [id,file] of [['src',active.source],['official',active.official_test?.split('::')[0]],['bench',active.benchmark]]){
+   if(file)$(id).href=webRef(lib,at,file)
+  }
+ }
+ const blocked=!!(selectedLibrary!==spec()?.library||host.os==='Windows'||waiting||host.busy||!report||!card()?.ready||report.issues.length)
+ const task=$('task').value
+ const multi=task==='ab'&&[$('dtype').value,$('shape').value].includes('all')
+ $('go').disabled=blocked||multi
+ $('go').textContent=host.os==='Windows'?'浏览模式 · GPU 实验需要 Ubuntu':host.busy?'正在运行…':!report?'检查中…':multi?'对比需选定一个精度和规模':blocked?'查看检测建议':({prepare:'准备并验证',export:'验证并导出标准包',ab:'开始四轮对比',run:'运行 '+spec().name+'  →'})[task]
+ for(const id of ['device','op','dtype','shape','standard','repair','task','repoPicker','refresh','probe','repeat','replay','file','import'])$(id).disabled=!!host.busy||waiting
+ $('probe').disabled||=!host.transfer
+ $('go').title=blocked?'先处理环境检查中的问题':''
+}
+function displayReport(r){
+ report=r;space(r.disk)
+ const standard=mode()==='standard',p=r.packages||[],pkg=k=>p.find(x=>x.label===k),c=card()
+ const miss=p.filter(x=>x.ok===false),existing=p.filter(x=>x.ok===true)
+ const envStatus=standard?(r.cached?'已缓存，需复验':r.details.some(t=>t.includes('离线解包'))?'待解包':'首次制作'):r.cached?'已有补充目录':miss.length?'有 '+miss.length+' 项待处理':'待导入验证'
+ txt('modeTag',modeName(mode())+' · '+envStatus)
+ $('health').replaceChildren()
+ metric($('health'),'运行系统',host.wsl?'WSL 2 · Ubuntu':host.os,host.os==='Linux'?'ok':'warn')
+ metric($('health'),'显卡驱动',c?c.driver:'未识别',c&&+c.driver.split('.')[0]>=570?'ok':'warn')
+ for(const [k,label] of [['torch','PyTorch'],['triton','Triton']]){
+   const rec=pkg(k)
+   metric($('health'),label,runtimeOK&&runtimeOK.mode===mode()?rec?.need:standard?(r.cached?'待验证':'目标 '+(rec?.need||'待核验')):rec?.installed||'未找到',rec?.ok?'ok':rec?.ok===false?'warn':'')
+ }
+ const issues=r.issues||[],problems=issues.length
+ let info=[]
+ if(problems){
+    info=issues.slice()
+    if(host.os==='Windows')info.push('浏览模式 · 运行实验前请在页面上方启动 Ubuntu。')
+    else if(!standard&&issues.some(x=>x.includes('3.12')))info.push('可以改选“标准环境包”，无需改动原来的 Python。')
+ }else if(runtimeOK?.mode===mode()&&runtimeOK?.lib===spec()?.library) info.push('已实际导入所选算子库，并通过 CUDA 张量计算检查。')
+ else if(standard)info.push(r.details[0]||'运行前会在独立目录中准备 Python 和算子库。')
+ else if(miss.length)info.push('可复用 '+existing.length+' 项，待补齐或调整：'+miss.map(x=>x.label).join('、')+'。')
+ else info.push('检测到已有组件。运行前会实际调用 CUDA 并导入算子库。')
+ if(!problems&&r.source_note&&!host.offline_mode&&$('task').value!=='export')info.push(r.source_note)
+ if(!r.disk.host&&r.disk.kind==='wsl')info.push('宿主盘可用空间未确认。下载前请在 Windows 核对。')
+ txt('alert',info.join('\n'));$('alert').hidden=!info.length;$('alert').className='notice'+(problems?' bad':'')
+ $('packages').replaceChildren()
+ for(const p0 of p)entry($('packages'),p0.label,(p0.installed|| (standard?'需要':'缺失'))+(p0.need&&p0.installed!==p0.need?' → '+p0.need:''),p0.ok===true?'ok':p0.ok===false?'warn':'')
+ for(const detail of r.details||[])if(!p.some(x=>detail.startsWith(x.label+'：')))$('packages').append(ui('p','helper',detail))
+ txt('location',r.install_path?'依赖安装位置：'+r.install_path:'请到环境管理中核对实验目录。')
+ $('issues').replaceChildren()
+ entry($('issues'),'启动系统',host.wsl?'Ubuntu / WSL 2':host.os)
+ entry($('issues'),'算子环境',modeName(mode()))
+ entry($('issues'),'显卡名称',c?.name||'未识别')
+ for(const t of issues)$('issues').append(ui('div','notice bad',t))
+ if(!problems)$('issues').append(ui('p','helper','硬件和版本初筛通过，真实 CUDA 可用性以准备并验证的结果为准。'))
+ txt('cost',problems?'当前只读检测，没有安装组件。':r.cached?'优先复用缓存。开始前会验证 CUDA 与算子库。':'首次可能下载数 GB。确认后才开始准备。')
+ readiness()
+}
+let runtimeOK=null
+async function inspect(){
+ if(host.os==='Windows'){
+   txt('modeTag','本机浏览');readiness()
+   txt('advice','在页面上方确认启动 Ubuntu 后，可在实验台检查 GPU 依赖。')
+   return
+ }
+ const seq=++serial
+ runtimeOK=null;report=null;readiness()
+ txt('modeTag','正在检测…')
+ try{
+   const r=await get('/plan/'+op()+'/'+($('device').value||'none')+'/'+mode())
+   if(seq!==serial)return
+   displayReport(r)
+ }catch{if(seq===serial){$('alert').hidden=false;txt('alert','未能读取配置，请点击重新检测。');txt('modeTag','检测失败')}}
+}
+function selected(t){return ($('dtype').value==='all'||t.dtype==='torch.'+$('dtype').value)&&($('shape').value==='all'||spec().shapes[+$('shape').value]?.join() === [t.rows,t.columns].join())}
+function picked(r){return r.op===op()&&r.rows.some(selected)}
+function findResult(){
+ const same=historyRows.filter(picked)
+ current=row=null
+ $('chart').hidden=true;$('blank').hidden=false;$('replay').hidden=true
+ txt('source','暂无同配置记录');$('source').className='pill blue'
+ txt('resultTitle',spec().name+' · 实验结果');txt('where','')
+ txt('blank',same.length?'其他环境有相同输入的成绩。可到实验记录中查看或复用参数。':'还没有这个精度和规模的结果。完成实验后，会在这里显示数值校验和耗时对比。')
+}
+function configure(which,r,t){
+ $('repair').checked=which==='repair';$('standard').checked=!$('repair').checked
+ $('task').value='run';choose(catalog[r.op].library,r.op)
+ const sel=r.env.selection
+ $('dtype').value=t?t.dtype.slice(6):sel?.dtype||'all'
+ $('shape').value=t?String(spec().shapes.findIndex(([a,b])=>a===t.rows&&b===t.columns)):sel?.shape||'all'
+ $('config').querySelector('details').open=false
+}
+function showRecord(r,kind,t){
+ current=r;row=t||r.rows[0];origin=kind
+ const v=r.env,opSpec=catalog[r.op],lib=opSpec.library
+ $('chart').hidden=false;$('blank').hidden=true;$('replay').hidden=false
+ $('back').hidden=false
+ const title=kind==='local'?'本机记录':kind==='example'?'历史示例 · 非本次运行':'导入记录 · 未核实'
+ txt('source',title);$('source').className=kind==='local'?'pill':'pill amber'
+ txt('resultTitle',opSpec.name+' · '+prec(row.dtype)+' · '+dims(r.op,row.rows,row.columns))
+ const provenance=v.upstream
+ const validRef=provenance?.library===lib&&/^[a-f0-9]{40}$/.test(provenance.commit)
+ txt('where',v.gpu+'　/　'+(v.preparation?modeName(v.preparation.mode)+'　/　':'')+(timeStamp(r)||'随附历史数据'))
+ if(validRef){
+   const link=ui('a','',lib+' @ '+provenance.commit.slice(0,12)+' ↗')
+   link.href=ghRoot+lib+'/commit/'+provenance.commit;link.rel='noopener noreferrer';link.target='_blank'
+   $('where').append(ui('span','','　·　'),link)
+ }
+ if(kind==='local'&&v.source_record){
+  const source=v.source_record
+  $('where').append(ui('span','', '　·　'+source.source+' · '+(source.commit||'版本未核实')+' · '+patchText(source)))
+ }
+ if(!validRef&&kind!=='import')$('where').append(ui('span','','　·　旧记录，不代表最新代码'))
+ $('stats').replaceChildren()
+ metric($('stats'),'相对 PyTorch',row.speedup.toFixed(3)+'×',row.speedup>1.02?'ok':row.speedup<.98?'warn':'')
+ metric($('stats'),'算子耗时',us(timing(row))+' μs')
+ metric($('stats'),'数值校验',row.correct?'通过':'失败',row.correct?'ok':'warn')
+ txt('libname',lib)
+ const set=r.rows.filter(x=>x.dtype===row.dtype)
+ const max=Math.max(...set.flatMap(x=>[x.pytorch_ms,timing(x)]))
+ $('bars').replaceChildren()
+ set.forEach(x=>{
+  const btn=ui('button','group'+(x===row?' selected':''));btn.setAttribute('aria-pressed',x===row)
+  const label=ui('div','rowName',dims(r.op,x.rows,x.columns))
+  const pair=ui('div','pair')
+  ;[x.pytorch_ms,timing(x)].forEach((m,i)=>{
+   const rail=ui('div','rail'),scale=ui('div','scale'),bar=ui('div','bar'+(i?' fg':''))
+   bar.style.width=(m/max*100)+'%';scale.append(bar)
+   rail.append(scale,ui('span','',us(m)))
+   pair.append(rail)
+  })
+  btn.append(label,pair,ui('strong',x.speedup>1.02?'ok':x.speedup<.98?'warn':'',x.speedup.toFixed(3)+'×'))
+  btn.onclick=()=>{showRecord(r,kind,x)}
+  $('bars').append(btn)
+ })
+ let delta=100*(timing(row)/row.pytorch_ms-1)
+ txt('interpret',lib+' 在这一组输入上'+(Math.abs(delta)<.05?'与 PyTorch 耗时相当。':'比 PyTorch '+(delta<0?'少用':'多用')+Math.abs(delta).toFixed(1)+'% 的时间。')+' 每条柱子表示五轮计时的中位数。'+(set.length>1?'点击其他规模可查看对应结果。':''))
+ table('rawtable',['实现','第 1 轮','第 2 轮','第 3 轮','第 4 轮','第 5 轮'],[['PyTorch',...row.pytorch_trials_ms.map(us)],[lib,...(row.flaggems_trials_ms||row.flagblas_trials_ms).map(us)]])
+ txt('accuracy','最大绝对误差 '+row.max_absolute_error.toExponential(2)+'。加速比 = PyTorch 耗时 ÷ '+lib+' 耗时，大于 1 才表示更快。')
+ $('recipe').replaceChildren()
+ if(v.phase_seconds)entry($('recipe'),'阶段耗时',phaseSummary(v.phase_seconds))
+ for(const [k,val] of Object.entries({'算子库':lib+' '+(v.flag_gems||v.flag_blas),'精度和规模':prec(row.dtype)+' / '+dims(r.op,row.rows,row.columns),'随机种子':v.seed,'PyTorch':v.torch,'Triton':v.triton,'CUDA':v.torch_cuda,'显卡驱动':v.driver,'环境准备':v.preparation?prepLabel(v.preparation.action)+' · '+v.preparation.seconds+' 秒':null,'计算方式':v.operation,'计时设置':r.op==='axpy'?v.warmup+' 次预热 · 每轮 '+v.samples+' 次':v.warmup_ms+' ms 预热 · 每轮 '+v.measurement_ms+' ms'}))if(val!=null)entry($('recipe'),k,String(val))
+ const b=historyRows.find(x=>x!==r&&match(x,r)&&x.env.gpu===v.gpu&&x.rows.some(y=>rowID(y)===rowID(row)))
+ $('prior').replaceChildren()
+ if(b&&kind==='local'){
+  const t=b.rows.find(x=>rowID(x)===rowID(row)),d=100*(timing(row)/timing(t)-1)
+  $('prior').append(ui('p','notice','同型号显卡、同版本和规模 · 对照 '+timeStamp(b)+'（'+modeName(b.env.preparation?.mode)+'）\n'+lib+' 耗时 '+us(timing(t))+' → '+us(timing(row))+' μs，变化 '+(d>=0?'+':'')+d.toFixed(1)+'%。'))
+ }
+}
+let recordPass=0
+function patchText(v){
+ return '请求 '+({none:'原版'}[v.requested_patch]||v.requested_patch||'未知')+' · 实际 '+(v.applied_patch==='none'?'官方原版':v.patch_sha256?v.applied_patch+' · SHA256 '+v.patch_sha256:'未知')
+}
+function attachLog(box,key){
+ if(!key)return
+ const detail=ui('details'),pre=ui('pre')
+ detail.append(ui('summary','','完整运行日志'),pre)
+ detail.ontoggle=async()=>{if(detail.open&&!pre.textContent)try{pre.textContent=await get('/logs/'+encodeURIComponent(key))}catch{pre.textContent='日志读取失败'}}
+ box.append(detail)
+}
+function listRecords(){
+ const pass=++recordPass
+ get('/failures').then(rows=>{
+  if(pass!==recordPass)return
+  if(!Array.isArray(rows))return
+  for(const f of rows)if(f?.identity){
+   const v=f.identity,box=ui('article','failed'),target=$('historyList')
+   box.append(ui('b','',(v.operation||'实验').toUpperCase()+' · 失败 · '+(f.phase||'阶段未知')),ui('p','',v.date+' · '+(v.gpu||'设备未知')+' · '+v.mode),ui('p','',f.error||'校验未完成'),ui('small','',(v.commit||'无提交号')+' · '+patchText(v)))
+   attachLog(box,f.run_id)
+   target.append(box)
+  }
+ }).catch(()=>{})
+ for(const [id,items] of [['historyList',[...imports,...historyRows]],['sampleList',examples]]){
+  const list=$(id);list.replaceChildren()
+  if(!items.length)list.append(ui('div','empty','暂无成功记录。'))
+  items.forEach(r=>{
+    const type=items===examples?'example':imports.includes(r)?'import':'local'
+    const v=r.env,info=catalog[r.op],label=ui('p')
+    const line=ui('div','historyRow'),see=ui('button','','查看结果'),again=ui('button','','复用配置')
+    label.append(ui('b','',info.library+' / '+info.name+'　·　'+r.rows.length+' 组'),ui('small','', (timeStamp(r)||'历史数据')+'　'+v.gpu+'　'+modeName(v.preparation?.mode)))
+    const src=type==='local'?v.source_record:null
+    label.append(ui('small','',src?src.source+' · '+(src.commit||'无提交号')+' · '+(patchText(src)):'历史记录 · 源码待核实'))
+    label.lastChild.style.display='block'
+    const t=r.rows[0]
+    label.append(ui('small','', (type==='local'?'本机成功记录':'历史数据')+' · 首组 '+t.dtype+' · '+(t.correct?'校验通过':'未确认')+' · '+Number(t.flagblas_ms??t.flag_gems_ms??t.flaggems_ms??t.gems_ms).toFixed(4)+' ms · '+Number(t.speedup).toFixed(3)+'×'))
+    if(type==='local')attachLog(label,v.run_id)
+    line.append(label,see,again)
+    see.onclick=()=>{if(host.busy)return;configure(v.preparation?.mode||mode(),r);page('desk');showRecord(r,type);$('result').scrollIntoView({block:'center'})}
+    again.onclick=()=>{if(host.busy)return;configure(v.preparation?.mode||mode(),r);change();page('desk')}
+    list.append(line)
+  })
+ }
+}
+
+function signature(r){
+ const e=r.env
+ return JSON.stringify([r.op,e.torch,e.torch_cuda,e.triton,e.flag_gems,e.flag_blas,e.seed,e.operation,e.warmup_ms,e.measurement_ms,e.trials,e.samples,e.warmup])
+}
+function rowID(t){return JSON.stringify([t.dtype,t.rows,t.columns])}
+function match(a,b){return signature(a)===signature(b)&&a.rows.some(x=>b.rows.some(y=>rowID(x)===rowID(y)))}
+
+function pair(){return current?.rows.find(selected)}
+function validate(r){
+ if(!r||!r.env||typeof r.env.operation!=='string'||typeof r.op!=='string'||!Object.prototype.hasOwnProperty.call(catalog,r.op)||typeof r.env.gpu!=='string'||!Array.isArray(r.rows)||r.rows.length<1||r.rows.length>6)throw Error()
+ const lib=catalog[r.op].library==='FlagGems'?'flaggems':'flagblas'
+ if(r.env.trials!==5||!r.env.torch||!r.env.triton||!r.env.operation||!r.env[lib==='flaggems'?'flag_gems':'flag_blas'])throw Error()
+ const spec=catalog[r.op],sel=r.env.selection??{dtype:'all',shape:'all'}
+ const allowed=new Set(spec.dtypes.filter(d=>sel.dtype==='all'||d===sel.dtype).flatMap(d=>spec.shapes.filter((s,i)=>sel.shape==='all'||sel.shape===String(i)).map(s=>JSON.stringify(['torch.'+d,...s]))))
+ if(r.rows.length!==allowed.size)throw Error()
+ const seen=new Set()
+ for(const t of r.rows){
+ const key=JSON.stringify([t.dtype,t.rows,t.columns])
+ if(!allowed.has(key)||seen.has(key)||t.max_absolute_error<0)throw Error()
+ seen.add(key)
+ for(const field of ['pytorch',lib]){
+ const trial=t[field+'_trials_ms']
+ if(!Array.isArray(trial)||trial.length!==5||!trial.every(x=>Number.isFinite(x)&&x>0)||[...trial].sort((a,b)=>a-b)[2]!==t[field+'_ms'])throw Error()
+ }
+ const m=r.op!=='axpy'?t.flaggems_ms:t.flagblas_ms
+ if(t.correct!==true||typeof t.dtype!=='string'||![t.rows,t.columns,t.pytorch_ms,m,t.speedup].every(x=>Number.isFinite(x)&&x>0)||!Number.isFinite(t.max_absolute_error)||Math.abs(t.pytorch_ms/m-t.speedup)>1e-6||('flaggems_ms' in t&&'flagblas_ms' in t))throw Error()
+ }
+}
+
+$('file').onchange=async ev=>{
+ try{
+  const f=ev.target.files[0];if(!f||f.size>500000)throw Error()
+  const r=JSON.parse(await f.text());validate(r)
+  if(!r.rows.every(t=>Array.isArray(t.pytorch_trials_ms))||!catalog[r.op])throw Error()
+  imports.unshift(r);listRecords();page('desk');showRecord(r,'import')
+ }catch{notify('无法读取','请选择平台导出的完整 JSON。缺少测试组、数值校验未通过或计时不一致的记录不能导入。')}
+ finally{ev.target.value=''}
+}
+$('import').onclick=()=>$('file').click()
+$('save').onclick=()=>{
+ if(!current)return
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)],{type:'application/json'}))
+ a.download=current.op+'-'+(origin==='local'?'local':origin==='example'?'sample':'imported')+'-result.json'
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+function ask(title,text,ok,fn){
+ txt('modalTitle',title);txt('question',text);txt('confirm',ok)
+ $('confirm').onclick=()=>{$('modal').close();if(fn)fn()}
+ $('cancel').hidden=!fn;$('modal').showModal()
+}
+function notify(title,text){ask(title,text,'知道了')}
+$('cancel').onclick=()=>$('modal').close()
+$('guide').onclick=()=>notify('第一次跑 Softmax','选好显卡后，先用 FP32、1024 × 1024。环境检查只读，不会下载依赖。\n\n已有合适的 Linux Python 时选复用并补齐；希望独立配置时选标准环境。点击运行并确认后，平台会自动准备、校验、计时和保存。\n\n在“实验记录”里查看结果、复用配置或导出 JSON。别人的数据可以作为对照，但不算本机成绩。\n\n如果旧窗口还在进行测试，请等它结束后再启动新实验。')
+function change(check=true){
+ if(!catalog[op()])return
+ pageSelection()
+ if(check)inspect()
+ findResult()
+ if(!host.busy&&$('progress').dataset.done==='1')$('progress').hidden=true
+}
+function pageSelection(){
+ $('patchRow').hidden=op()!=='axpy'||$('task').value!=='run'
+ if($('patchRow').hidden)$('patchOpt').checked=false
+ if($('task').value==='export'&&mode()!=='standard')$('task').value='run'
+ $('task').options[3].disabled=mode()!=='standard'
+ txt('taskHelp',({run:'准备好后自动计时，结果保存在实验记录。',prepare:'只测试环境是否能用，不生成算子成绩。',ab:'选定一个精度和规模。两种环境各运行两次，按 A → B → B → A 比较。',export:'导出到当前运行目录的 packs/ 子目录，请预留额外磁盘空间。'})[$('task').value])
+ readiness()
+}
+$('repoPicker').onchange=()=>{
+ const name=$('repoPicker').value
+ const first=Object.keys(catalog).find(k=>catalog[k].library===name)
+ if(first){choose(name,first);change();return}
+ selectedLibrary=name
+ updatePicker()
+}
+$('browseSelected').onclick=()=>{
+ showAll=true
+ $('libQuery').value=''
+ page('registry')
+ switchRepo(selectedLibrary).then(()=>refreshIndex())
+}
+$('op').onchange=()=>{inputs();change()}
+$('shape').onchange=$('dtype').onchange=()=>change(false)
+$('device').onchange=()=>{setupDevice();change()}
+$('standard').onchange=$('repair').onchange=()=>{modeChanged=true;change()}
+$('task').onchange=()=>{pageSelection();inspect()}
+$('refresh').onclick=()=>inspect()
+$('back').onclick=findResult
+async function restore(launch){
+ if(!current||host.busy)return
+ const r=current,t=row
+ const target=['standard','repair'].includes(r.env.preparation?.mode)?r.env.preparation.mode:mode()
+ configure(target,r,t)
+ await inspect()
+ if(!report)return
+ showRecord(r,origin,t)
+ if(launch&&!$('go').disabled)review()
+ else{
+   $('environment').scrollIntoView({block:'center'})
+   if(launch)notify('参数已填好，尚未开始','环境检查尚未通过。请先查看环境检查中的具体问题。')
+ }
+}
+$('replay').onclick=()=>restore(false)
+$('repeat').onclick=()=>restore(true)
+$('config').onsubmit=e=>{e.preventDefault();review()}
+function review(){
+ if($('go').disabled)return
+ const job=$('task').value, a=spec()
+ let prompt=[a.library+' / '+a.name+' · '+$('dtype').selectedOptions[0].text+' · '+$('shape').selectedOptions[0].text,card().name,modeName(mode())]
+ if(job==='ab')prompt.push('交替进行四轮，两边都要准备环境。一旦出错会停止。')
+ if(job==='export')prompt.push('仅导出旧版固定包，不是在线实验。仅供可信的同平台用户使用。')
+ else prompt.push(host.offline_mode?'离线预装模式：使用本地预装版本。':'将从 GitHub 仓库目录读取 '+a.library+' 默认分支最新提交，并运行该提交的第三方代码。若版本无法确认或不兼容，实验会停止，不会切回旧版。')
+ if(!report.disk.host&&report.disk.kind==='wsl')prompt.push('没有确认 Ubuntu 虚拟磁盘所在盘。请先到 Windows 核对磁盘空间。')
+ prompt.push('首次可能下载数 GB 依赖。独立环境不是安全沙箱，上游代码能以当前用户权限运行。请在普通用户账户中确认信任后再开始。')
+ ask('确认实验配置',prompt.join('\n\n'),job==='run'?'开始运行':'确认开始',()=>start(job))
+}
+async function start(task){
+ if(host.busy||waiting)return
+ waiting=true;readiness()
+ const path=task==='transfer'?'/transfer':'/'+[task,op(),$('device').value,$('dtype').value,$('shape').value,mode()].join('/')
+ page('desk');$('progress').hidden=false;txt('status','准备启动…');$('log').textContent=''
+ try{
+   let r=await fetch(path,{method:'POST',headers:{'X-Lab':'1','X-AXPY-Compat':op()==='axpy'&&$('patchOpt').checked&&task==='run'?'1':'0'}})
+   if(!r.ok)throw Error(r.status===409?'已经有实验在运行。':'服务未接受任务，请重新检查设备与参数。')
+   waiting=false;prevJob='';await poll(true)
+   $('progress').scrollIntoView({block:'center',behavior:'smooth'})
+ }catch(e){notify('未能启动',e.message);$('progress').hidden=true}
+ finally{waiting=false;readiness()}
+}
+function displayProbe(r){
+ probe=r;$('probeResult').replaceChildren()
+ if(!r)return
+ const valid=r.standard.result.match&&r.repair.result.match&&r.original_unchanged&&r.temp_removed
+ txt('probeTag',valid?'自检通过':'检查异常')
+ $('probeTag').className=valid?'pill':'pill amber'
+ entry($('probeResult'),'首次制作测试包',r.pack_s+' 秒')
+ entry($('probeResult'),'已有测试包 · 展开',r.standard.prepare_s+' 秒')
+ entry($('probeResult'),'复用并补齐测试依赖',r.repair.prepare_s+' 秒')
+ entry($('probeResult'),'原 Python 依赖清单',r.original_unchanged?'未改变':'有变化')
+ entry($('probeResult'),'临时文件',r.temp_removed?'已清除':'未清除')
+ $('probeResult').append(ui('small','',r.standard.result.gpu+' · 仅测试包，两种环境各运行 4 次。'))
+}
+$('probe').onclick=()=>ask('离线检查显卡','在 Windows 临时目录创建两个小环境，向显存写入再读回 1 MiB 数据。通常需要几十秒，不联网，不替你安装系统驱动。','开始自检',()=>start('transfer'))
+function progress(s){
+ const isProbe=s.task==='transfer',failed=s.stage==='error',done=!s.busy&&!failed
+ $('progress').hidden=false;$('progress').dataset.done=s.busy?'0':'1'
+ const name=isProbe?'显卡自检':catalog[s.op]?.name||'实验'
+ txt('job',name+' · '+(s.busy?'正在运行':failed?'没有完成':'已结束')+(s.round?'　'+s.round+' / 4':''))
+ txt('elapsed',(s.current_mode?modeName(s.current_mode)+' · ':'')+'已用 '+Math.max(0,Math.floor((s.ended||s.now)-s.started))+' 秒')
+ const phase=isProbe?['prepare','validate']:s.task==='export'?['prepare','validate','export']:s.task==='prepare'?['prepare','validate']:['prepare','validate',...(s.op==='axpy'?[]:['verify']),'time']
+ let n=done?phase.length:phase.indexOf(s.failed_stage||s.stage)
+ if(n===-1)n=0
+ $('steps').replaceChildren(...phase.map((k,i)=>{
+  const label=ui('div',i<n?'past':i===n?(failed?'failed':'now'):'')
+  label.append(ui('i'),ui('span','',({prepare:'准备环境',validate:isProbe?'显存读写':'验证 CUDA',export:'导出环境',verify:'官方测试',time:'校验与计时'})[k]))
+  return label
+ }))
+ txt('status',s.message+(s.busy&&s.current_commit?' · '+s.current_commit.slice(0,12):''));$('status').className=failed?'warn':done?'ok':''
+ const tail=(s.log||'').split('\n').filter(x=>x.trim()).at(-1)||''
+ const downloading=tail.match(/(?:Downloading|Collecting|Installing collected packages:)\s+([a-z0-9_.+-]+)/i)
+ const install=/Successfully installed pip/i.test(tail)
+ const stalled=s.busy&&s.now-(s.last_line||s.started)>45
+ txt('advice',s.advice||(isProbe?'数据读写不等于算子性能。':failed?'请展开技术日志查看失败位置。':s.busy?(stalled?(s.stage==='prepare'?'仍在准备环境，尚未计时。展开技术日志，查看最后一条下载或解压进度。':'暂未收到新日志，不代表实验完成或失败。'):install?'pip 已装好，它用于安装其他组件；还未得到算子成绩。':downloading?'正在处理 '+downloading[1]+'。':'运行期间可切换到其他页面，不要关闭实验服务。'):s.last?'新记录已经保存。可在下方查看或从“实验记录”复现。':''))
+ if(!s.busy&&done&&s.phase_seconds&&s.task==='run')txt('advice',phaseSummary(s.phase_seconds))
+ txt('log',s.log||'')
+ if($('detailLog').open)$('log').scrollTop=1e7
+ $('rounds').replaceChildren()
+ if(s.rounds?.length)table('rounds',['轮次','模式','准备方式','环境用时','算子耗时','加速比'],s.rounds.map((v,i)=>[i+1,modeName(v.mode),prepLabel(v.action),v.seconds.toFixed(2)+' s',us(timing(v.row))+' μs',v.row.speedup.toFixed(3)+'×']))
+ if(s.probe){
+  displayProbe(s.probe)
+  const p=s.probe
+  entry($('rounds'),'标准包解包 / 补齐测试依赖',p.standard.prepare_s+' s / '+p.repair.prepare_s+' s')
+  entry($('rounds'),'读写数据一致',p.standard.result.match&&p.repair.result.match?'两种模式通过':'未通过')
+ }
+}
+async function refreshHistory(){
+ historyRows=await get('/history');listRecords();if(tree)renderOps()
+}
+let inPoll=false
+async function poll(force=false){
+ if(inPoll&&!force)return
+ inPoll=true
+ try{
+   const s=await get('/state'),before=!!host.busy
+   const refresh=!host.cards||JSON.stringify(s.cards)!==JSON.stringify(host.cards)
+   host=s
+   txt('connection',s.busy?'实验运行中':'本机已连接');$('connection').className='push pill'
+   if(refresh)setupDevice()
+   txt('summaryBar',(card()?.name||'GPU 未确认')+'　·　'+(host.os==='Windows'?'Windows 浏览模式 · WSL 未验证':host.os==='Linux'?'Linux · '+(card()?.ready?'GPU 就绪':'GPU 待检查'):'系统待检查'))
+   if(s.started&&(s.task==='transfer'||s.op===op()&&(s.busy||before||s.started===prevJob))){
+    progress(s)
+    if(!s.busy&&(prevJob!==s.started||before)){
+      prevJob=s.started
+      await refreshHistory()
+      if(s.last){
+        const record=historyRows.find(r=>r.env.date===s.last)
+        if(record&&record.op===op()&&picked(record)&&before)showRecord(record,'local',record.rows.find(selected))
+      }
+      if(s.stage==='done'&&!s.round&&s.op&&s.mode===mode())runtimeOK={mode:s.mode,lib:catalog[s.op].library}
+      if(s.task!=='transfer'){const old=runtimeOK;await inspect();runtimeOK=old;if(report)displayReport(report)}
+    }
+   }
+   readiness()
+ }catch(e){host.busy=true;readiness();txt('connection','连接已中断');$('connection').className='push pill amber';$('alert').hidden=false;txt('alert','请双击启动文件重新连接。若实验仍在运行，请先等待它结束。')}
+ finally{inPoll=false}
+}
+async function init(){
+ try{
+  ;[catalog,host,historyRows,examples,probe]=await Promise.all(['/catalog','/state','/history','/examples','/probe'].map(get))
+  if(host.os==='Windows'){
+    $('winEntry').hidden=false
+    $('winEntry').style.display='block'
+    $('openUbuntu').onclick=async()=>{
+      if(!confirm('即将调用已安装的 WSL 和 Ubuntu，可能触发系统更新或下载，大小由 Windows 决定。是否继续？'))return
+      try{await localPost('/ubuntu',{});txt('ubuntuNote','已请求启动，请查看新页面或终端提示。')}
+      catch(e){txt('ubuntuNote',e.message)}
+    }
+  }
+  setupDevice();choose('FlagGems','softmax')
+  refreshIndex()
+  setInterval(()=>{if(!document.hidden&&!feed?.busy)refreshIndex()},60000)
+  document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)refreshIndex()})
+  listRecords();displayProbe(probe);findResult();pageSelection()
+  if(host.os!=='Windows')await inspect()
+  if(report?.issues?.some(t=>t.includes('3.12'))&&!modeChanged&&host.os==='Linux'&&!host.busy){$('standard').checked=true;$('repair').checked=false;await inspect()}
+  txt('connection','本机已连接')
+  await poll();setInterval(poll,1500)
+ }catch(e){txt('connection','启动失败');$('alert').hidden=false;txt('alert','未能加载本机服务：'+e.message)}
+}
+let feed=null,repo='FlagGems',tree=null,screenNo=0,showAll=true,requestNo=0,watchUpdate=false
+const stampText=v=>v?new Date(v*1000).toLocaleString('zh-CN',{hour12:false}):'随附目录，尚未完成联网检查'
+const ghRoot='https://github.com/flagos-ai/'
+const policy={FlagGems:'v5.4.0',FlagBLAS:'33195309435dbf73933c4f25553a5c498c2e4629'}
+function webRef(project,ref='',file=''){
+ return ghRoot+encodeURIComponent(project)+(ref?'/blob/'+encodeURIComponent(ref)+'/'+file.split('/').map(encodeURIComponent).join('/'):'')
+}
+async function localPost(url,body){
+ const r=await fetch(url,{method:'POST',headers:{'X-Lab':'1','Content-Type':'application/json'},body:JSON.stringify(body)})
+ if(!r.ok)throw Error('本机服务没有完成请求')
+ const data=await r.json()
+ if(data.error)throw Error(data.error)
+ return data
+}
+function act(label,cb,cls=''){
+ const b=ui('button',cls,label);b.type='button';b.onclick=cb;return b
+}
+function jumpOp(k){
+ if(host?.busy||!Object.hasOwn(catalog,k))return
+ choose(catalog[k].library,k);change();page('desk');$('op').focus()
+}
+let profileData=null
+function verified(key){
+ const p=profileData,c=card()
+ if(!p?.sha||p.stale||p.name!==repo||$('patchOpt').checked||!feed.heads?.[repo]?.commit||feed.heads[repo].commit!==p.sha||!c?.gpu_key||!report?.runtime_id||op()!==key||host.offline_mode||feed.error)return
+ return historyRows.find(r=>{
+   const v=r.env,s=v?.source_record
+   return r.op===key&&s?.operation===key&&s.commit===p.sha&&s.task==='run'&&s.archive_sha256&&s.applied_patch==='none'&&s.requested_patch==='none'&&
+    s.gpu_key===c.gpu_key&&v.driver===c.driver&&s.runtime_id===report.runtime_id&&s.mode===mode()&&v.loaded_commit===p.sha&&
+    r.rows.length&&r.rows.every(t=>t.correct===true&&timing(t)>0&&t.pytorch_ms>0)&&r.rows.some(selected)
+ })
+}
+async function showProfile(meta,seq){
+ const box=$('profile'),name=meta.name,cat=meta.classification
+ const keep=profileData?.name===name?Array.from(box.querySelectorAll?.('details')||[]).map(x=>x.open):[]
+ const scroll=box.querySelector?.('article')?.scrollTop||0
+ const keys=Object.keys(catalog).filter(k=>catalog[k].library===name)
+ if(repo!==profileData?.name)$('clues').open=false
+ profileData=null
+ box.replaceChildren(ui('p','helper',meta.about||'官方简介未提供'))
+
+ const basics=ui('details')
+ basics.append(ui('summary','',(cat?.purpose||'用途待核对')+' · 查看分类依据'),ui('p','',cat?.basis||'新仓库尚未人工分类'),ui('small','','DSH 核查分类，非官方标签'))
+ box.append(basics,ui('p','helper',meta.branch+' · '+(meta.fork?'Fork':'非 Fork')+(meta.archived?' · 已归档':'')))
+ const admission=ui('b','')
+ box.append(admission)
+ function admit(){
+  admission.textContent=keys.length?'已接入 '+keys.length+' 项 · 当前选择已验证 '+keys.filter(verified).length+' 项'+(keys.some(verified)?'':' · 未验证'):meta.deep?'算子/内核库 · 尚未接入实验':cat?'实验准入不适用 · '+cat.category:'用途待核对 · 未接入'
+ }
+ admit()
+ const controls=ui('div','facts')
+ for(const k of keys)controls.append(act(catalog[k].name,()=>jumpOp(k)))
+ const info=ui('details')
+ info.append(ui('summary','','已接入实验配置 · '+keys.length),controls)
+ if(keys.length)box.append(info)
+ if($('registry').hidden)return
+ try{
+  const data=await get('/profile/'+encodeURIComponent(name))
+  if(seq!==requestNo)return
+  profileData={...data,name}
+  admit()
+  if(!data.sha){
+   box.append(ui('p','helper',data.error||'资料待获取，尚未评估'))
+   if(!data.error&&!feed.offline)setTimeout(()=>{if(seq===requestNo&&!$('registry').hidden)showProfile(meta,seq)},4500)
+   return
+  }
+  const stale=data.stale||feed.error||feed.heads?.[name]?.error||feed.heads?.[name]?.commit&&feed.heads[name].commit!==data.sha
+  if(stale)profileData.stale=true
+  admit()
+  box.append(ui('p',stale?'warn':'helper',(stale?'旧快照 · 待重评 '+(data.error||''):'已核对快照')+' · 抓取及评估 '+stampText(data.fetched_at)))
+  const link=ui('a','',data.branch+' @ '+data.sha.slice(0,12)+' ↗')
+  link.href=webRef(name)+'/commit/'+data.sha;link.target='_blank';link.rel='noopener noreferrer'
+  box.append(link,ui('p','helper',data.committed+' · '+data.message),ui('p','helper','许可证 '+(data.license||'未确认')+' · 发布 '+(data.release_error||data.release?.tag+' · '+(data.release?.date_kind||'更新')+' '+data.release?.date)))
+  if(!data.release?.tag&&!data.release_error)box.lastChild.textContent='许可证 '+(data.license||'未确认')+' · 未发现发布版本'
+  const health=ui('details'),read=ui('details'),article=ui('article')
+  health.append(ui('summary','',stale?'历史体检 · 待重评':'仓库体检 · 查看证据'),ui('p','helper',data.complete?'已核对同提交文件路径，文件存在不代表能运行。':'只核对首页和顶层路径，未确认项不代表缺失。'))
+  read.append(ui('summary','',data.readme||'未发现顶层 README'),article)
+  for(const [kind,content] of data.blocks){
+   article.append(ui(['h1','h2','h3'].includes(kind)?'h3':kind==='pre'?'pre':kind==='li'?'li':'p','',content))
+  }
+  for(const group of new Set(data.checks.map(x=>x.group))){
+   const grid=ui('div','facts')
+   health.append(ui('h3','',group),grid)
+   for(const x of data.checks.filter(x=>x.group===group)){
+    const cell=ui('div','',x.label+' · '+x.state)
+    if(x.evidence){
+     if(group.startsWith('README'))cell.append(act('定位原文',()=>{read.open=true;article.children[Number(x.evidence)]?.scrollIntoView({block:'center'})},'link'))
+     else{
+      const a=ui('a','',x.label==='发布版本'?'发布页':x.evidence)
+      a.href=x.label==='发布版本'?webRef(name)+'/releases':webRef(name)+'/tree/'+data.sha+'/'+x.evidence.split('/').map(encodeURIComponent).join('/')
+      a.target='_blank';a.rel='noopener noreferrer';cell.append(a)
+     }
+    }
+    grid.append(cell)
+   }
+  }
+  if(data.previous_release?.tag)box.append(ui('small','','历史发布 · '+data.previous_release.tag+' · '+data.previous_release.date))
+  if(meta.deep)box.append(ui('small','helper','硬件与依赖适用性以对应环境实测为准。'+(meta.name==='FlagPeakOps'?' 包含参考实现，不能据此推断有可运行基准。':'')))
+  box.append(health,read)
+  Array.from(box.querySelectorAll?.('details')||[]).forEach((x,i)=>x.open=!!keep[i])
+  article.scrollTop=scroll
+  if(tree?.name===name)renderOps()
+ }catch{if(seq===requestNo)box.append(ui('p','warn','无法读取档案，等待自动重试'))}
+}
+function repoState(r){
+ const date=r.bundled?'随包索引 '+stampText(r.when):r.when?'索引 '+stampText(r.when):r.ref?'随包目录':feed.updated?'名单 '+stampText(feed.updated):'随包信息'
+ const reason=feed.errors?.[r.name]||feed.heads?.[r.name]?.error||feed.errors?.[r.name+' · release']
+ if(r.archived)return '已归档 · '+date
+ if(feed.busy&&feed.queue?.includes(r.name))return (feed.progress.includes(r.name)?'已返回，正在汇总':'检查中')+' · '+date
+ if(reason)return '本地记录 · '+date+' · 更新待重试'
+ if(feed.busy&&!feed.queue?.length)return '核对名单 · '+date
+ if(feed.error&&!feed.busy)return '本地记录 · '+date
+ if(r.stale)return '上游有变化 · '+date
+ if(!r.ref)return '已发现 · '+date
+ return (r.ref?r.count+' 项 · ':'')+date
+}
+function repoList(){
+ if(!feed)return
+ const list=$('libList'),q=$('libQuery').value.trim().toLowerCase()
+ list.replaceChildren()
+ $('keyRepos').classList.toggle('chosen',!showAll&&!q)
+ $('everyRepo').classList.toggle('chosen',showAll||!!q)
+ const group=r=>r.classification?.category||'待核对'
+ const weight=r=>r.name==='FlagGems'?0:r.name==='FlagBLAS'?1:r.ref?2:3
+ let matches=feed.repos.filter(r=>q?(r.name+' '+r.about).toLowerCase().includes(q):showAll||r.ref||r.name===repo||Object.values(catalog).some(v=>v.library===r.name))
+ matches=matches.filter(r=>!$('category').value||group(r)===$('category').value)
+ matches.sort((a,b)=>weight(a)-weight(b)||group(a).localeCompare(group(b))||a.name.localeCompare(b.name))
+ for(const r of matches){
+  const item=act(r.name,()=>switchRepo(r.name),r.name===repo?'chosen':'')
+  item.title=r.name+' · '+repoState(r)
+  item.append(ui('small','',r.classification?.purpose||group(r)))
+  list.append(item)
+ }
+ if(!matches.length)list.append(ui('p','helper','没有匹配的仓库。'))
+}
+function renderExamples(){
+ const files=tree?.examples||[],p=$('examplePaths'),q=$('exampleQuery').value.trim().toLowerCase()
+ $('examplesFound').hidden=!files.length
+ p.replaceChildren()
+ if(!files.length)return
+ const hits=files.filter(f=>f.toLowerCase().includes(q))
+ txt('exampleCount','上游示例与 Notebook · '+hits.length+' 条（仅查看）')
+ const ref=tree.ref||'HEAD'
+ for(const path of hits){
+  const link=ui('a','',path+' ↗');link.target='_blank';link.rel='noreferrer noopener';link.href=webRef(repo,ref,path)
+  const line=ui('div','helper');line.append(link);p.append(line)
+ }
+ if(!hits.length)p.append(ui('p','helper','未找到匹配文件。'))
+}
+$('exampleQuery').oninput=renderExamples
+async function switchRepo(name,reset=true){
+ $('examplesFound').hidden=true
+ if(reset){$('exampleQuery').value='';$('examplesFound').open=false}
+ const seq=++requestNo
+ if(reset){$('opQuery').value='';$('regFilter').value='any';screenNo=0}
+ repo=name;tree=null;repoList()
+ const meta=feed.repos.find(r=>r.name===name)
+ if(!meta)return
+ $('clues').hidden=!meta.deep;showProfile(meta,seq)
+ txt('currentRepo',name);$('upstream').href=webRef(name)
+ txt('repoInfo',meta.about||'仓库目录未填写简介。')
+ txt('refTag','');$('opRows').replaceChildren();txt('shownCount','正在读取本地目录…')
+ try{
+  const info=await get('/registry/'+encodeURIComponent(name))
+  if(seq!==requestNo)return
+  tree=info
+  renderExamples()
+  const ref=info.ref
+  const checkedAt=info.when||meta.when
+  const label=info.origin==='github-tree'&&checkedAt>=Math.floor(feed.last_attempt)&&!feed.error?'本次 GitHub 核对':'本地快照'
+  const title=ref?(ref.startsWith('v')?'固定版 '+ref:label+' · '+ref.slice(0,12)):'仅登记仓库'
+  if(feed.errors?.[name]||feed.error)txt('repoInfo','使用本地资料 · 本次未核对成功')
+  txt('refTag',title+' · '+(checkedAt?stampText(checkedAt):'随附目录'))
+  const details=[repoState(meta),meta.about||'']
+  if(meta.pushed)details.push('GitHub 最近推送：'+meta.pushed)
+  if(meta.branch)details.push('默认分支：'+meta.branch)
+  if(info.entries)details.unshift('GitHub 文件树 '+info.entries+' 项 · 识别候选 '+info.rows.length+' 项')
+  if(feed.errors?.[name]||feed.error||meta.stale)details.unshift('当前展示上次成功的目录，尚未确认最新版本。')
+  if(checkedAt&&/^[a-f0-9]{40}$/.test(ref)){
+    const api=ui('a','', '核对 GitHub 版本 ↗')
+    api.href='https://api.github.com/repos/'+ghRoot.split('/')[3]+'/'+encodeURIComponent(name)+'/git/trees/'+ref+'?recursive=1'
+    api.target='_blank';api.rel='noopener noreferrer'
+    $('refTag').append(ui('span','',' · '),api)
+  }
+  if(meta.release)details.push('上游最新正式版：'+meta.release)
+  if(policy[repo]){
+   const live=feed.heads?.[repo]
+   details.push(live?.commit?'默认分支 · '+live.commit.slice(0,12)+'　/　点击运行时重新核对':live?.error||'运行时只获取 '+repo+' 默认分支最新提交，结果记录实际提交号。')
+  }
+  if(feed.errors[repo])details.push((feed.check?.checked?.includes(repo)?'本次未完成：':'历史待复查：')+(feed.errors[repo]==='上游响应异常，未覆盖旧记录'?'自动检查时将重新核对':feed.errors[repo]))
+  txt('repoInfo',details.filter(Boolean).join('\n'))
+  renderOps()
+ }catch(e){txt('shownCount','无法读取该库，稍后重试。')}
+}
+function mergedRows(name,items){
+ const local=Object.entries(catalog).filter(([,v])=>v.library===name).map(([key,v])=>[key,{key,local:key}])
+ const entries=new Map(local)
+ for(const it of items)entries.set(it.key,{...it,local:entries.get(it.key)?.local||null})
+ return [...entries.values()]
+}
+function renderOps(){
+ if(!tree||tree.name!==repo)return
+ const query=$('opQuery').value.trim().toLowerCase(),filter=$('regFilter').value
+ const changes=new Set(feed.events.filter(ev=>ev.repo===repo&&['新增候选','实现或测试变化','与固定版不同'].includes(ev.kind)).flatMap(e=>e.ops))
+ let all=mergedRows(repo,tree.rows),ready=all.filter(x=>x.local).length
+ const rows=all.filter(x=>{
+  const cfg=catalog[x.local],pin=feed.pins.includes(repo+'/'+x.key)
+  return (filter==='any'||filter==='run'&&!!x.local||filter==='todo'&&!x.local||filter==='pin'&&pin||filter==='new'&&changes.has(x.key))&&[x.key,cfg?.category,cfg?.description,x.test,x.source,x.benchmark].join(' ').toLowerCase().includes(query)
+ })
+ const size=12, pages=Math.max(1,Math.ceil(rows.length/size))
+ screenNo=Math.max(0,Math.min(screenNo,pages-1))
+ txt('shownCount','匹配 '+rows.length+' 条 · 本库可配置 '+ready+' 项')
+ txt('pageOps',(screenNo+1)+' / '+pages)
+ $('prevOps').disabled=!screenNo;$('nextOps').disabled=screenNo+1>=pages
+ const area=$('opRows');area.replaceChildren()
+ if(!rows.length)area.append(ui('div','regEmpty',!tree.ref?'尚未扫描源码。在线时将自动读取文件目录。':all.length?'没有匹配项，请更改搜索词或筛选条件。':'未匹配到独立测试或实现与基准文件。可打开 GitHub 核对。'))
+ for(const it of rows.slice(size*screenNo,size*screenNo+size)){
+  const cfg=catalog[it.local],key=repo+'/'+it.key,following=feed.pins.includes(key)
+  const proof=it.local&&verified(it.local)
+  let state='已发现 · 缺少实验配置'
+  if(cfg){
+   state='可配置 · 需要计算环境'
+   if(host.cards?.some(c=>c.ready)){
+    state='可配置 · 需检查依赖'
+    if(report?.issues?.length===0&&op()===it.local&&card()?.ready&&host.os==='Linux')state='可配置 · 依赖预检通过，未实跑'
+   }
+   if(proof)state='已验证 · '+proof.env.gpu+' · '+timeStamp(proof)+' · '+proof.env.source_record.commit.slice(0,8)
+  }
+  const block=ui('div','regLine'),name=ui('div','regName'),links=ui('div','reglinks')
+  name.append(ui('b','',it.key),ui('small','',state+(cfg?.adapter?' · 自动匹配':'')))
+  for(const [k,label] of [['source','实现'],['test','测试'],['benchmark','基准']]){
+   const path=cfg?({source:cfg.source,test:cfg.official_test.split('::')[0],benchmark:cfg.benchmark})[k]:it[k]
+   if(!path)continue
+   const a=ui('a','',label+' ↗');a.target='_blank';a.rel='noreferrer noopener'
+   a.href=webRef(repo,tree.ref||'HEAD',path);links.append(a)
+  }
+  const load=cfg?act('配置实验',()=>jumpOp(it.local),'runHere'):act('接入草稿',()=>{
+    const meta=feed.repos.find(m=>m.name===repo)
+    const info={schema:'flagos.candidate/1',library:repo,operator:it.key,snapshot:tree.ref,branch:meta?.branch,
+      source:it.source||null,test:it.test||null,benchmark:it.benchmark||null,adapter:null,requires_review:true}
+    const a=ui('a');const url=URL.createObjectURL(new Blob([JSON.stringify(info,null,2)],{type:'application/json'}))
+    a.href=url;a.download=repo+'-'+it.key+'.candidate.json';a.click()
+    setTimeout(()=>URL.revokeObjectURL(url),25000)
+  })
+  if(cfg)load.disabled=!!host.busy
+  const pin=act(following?'已关注':'关注',()=>regAction({action:'pin',value:key}),'pin')
+  pin.setAttribute('aria-pressed',String(following))
+  block.append(name,links,load,pin);area.append(block)
+ }
+}
+let logSnapshot=null,logSeq=0
+async function readChecks(){
+ const seq=++logSeq
+ $('logSave').disabled=true
+ try{
+  const log=await get('/api/v1/sync-log')
+  if(seq!==logSeq)return
+  logSnapshot=log
+  const reports=[...(log.running?[{scope:'本次进行中',requests:log.requests}]:[]),...log.history]
+  const blocks=[]
+  for(const r of reports){
+   const rows=[(r.started?stampText(r.started)+'　':'')+(r.scope==='all'?'全量检查':r.scope)+'　'+(r.problem||r.note||'正在连接 GitHub…')]
+   for(const q of r.requests){
+    const n=q.received==null?'':(' · 已收 '+q.received+(q.expected!=null?' / '+q.expected:'')+' B')
+    rows.push((q.error?'失败':'成功')+' · '+(q.status||'无状态码')+' · '+(q.actual_encoding||q.encoding)+' · '+q.ms+' ms'+n+' · 第 '+q.attempt+' 次请求\n'+q.endpoint+(q.error?'\n'+q.error:''))
+   }
+   blocks.push(rows.join('\n'))
+  }
+  txt('syncLogText',blocks.join('\n\n')||'当前环境没有保存请求明细。名单时间来自本地快照。')
+  $('logSave').disabled=!reports.length
+ }catch{txt('syncLogText','无法读取日志，下次展开时自动读取。')}
+}
+$('syncLog').ontoggle=()=>{if($('syncLog').open)readChecks()}
+$('logSave').onclick=()=>{
+ if(!logSnapshot)return
+ const a=ui('a')
+ a.download='FlagOS-sync-log.json'
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(logSnapshot,null,2)],{type:'application/json'}))
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function showStatus(d){
+ const check=d.check||{},checked=new Set(check.checked||[])
+ if(!d.busy&&$('syncLog').open)readChecks()
+ const count=Object.keys(catalog).length
+ const recent=d.events.filter(e=>e.time===d.updated&&['新仓库','新增候选','新发布版本','新增示例'].includes(e.kind)).length
+ txt('libraryLink',recent?'查看仓库':'查看仓库')
+ txt('syncTitle',d.busy?(d.queue?.length?'目录 '+d.progress.length+' / '+d.queue.length+' · ':'检查中 · ')+(d.message||'读取上游目录'):d.total+' 个仓库 · 白名单已索引 '+d.scanned+' 个'+(d.repos.some(r=>r.archived&&!r.ref)?' · '+d.repos.filter(r=>r.archived&&!r.ref).length+' 个已归档未扫描':''))
+ txt('syncDate',(d.updated?'仓库名单核对：'+stampText(d.updated):'随包目录 · 以本次检查为准')+'　·　可配置 '+count+' 项'+(d.pending?'　·　待扫描或复查 '+d.pending+' 个库':''))
+ txt('inventoryState',d.total+' 个公开仓库 · '+(d.updated?'名单快照 '+stampText(d.updated):'随包名单')+(d.error?' · '+d.error:d.busy?' · 核对中':' · 档案独立更新'))
+ const problems=new Map(Object.entries(d.errors||{}))
+ for(const [name,info] of Object.entries(d.heads||{}))if(info.error)problems.set(name+' · 版本',info.error)
+ const oldError='上游响应异常，未覆盖旧记录'
+ const entries=[...problems].sort(([a],[b])=>Number(checked.has(b))-Number(checked.has(a)))
+ const stale=entries.filter(([key])=>!checked.has(key)&&!key.includes(' · ')).length
+ const current=entries.length-stale
+ const summary=[current?current+' 项本次或近期未完成':'',stale?stale+' 项历史待复查':''].filter(Boolean).join('　·　')
+ const limited=/额度|限流|rate limit/i.test(d.error||'')
+ const lines=[d.offline?'离线浏览 · 本地目录可用。':limited?'本地浏览可用 · GitHub 暂时限制更新请求，恢复后自动重试。':d.error?'暂时无法核对上游变化，仍可浏览本地目录。详情见检查日志。':'']
+ if(!d.offline&&!d.busy&&d.next_auto)txt('syncDate',$('syncDate').textContent+' · 下次自动核对约 '+stampText(d.next_auto))
+ if(check.log_issue)lines.push(check.log_issue)
+ if(!d.offline&&!d.busy&&check.started){
+   txt('syncDate',$('syncDate').textContent+'　·　本次检查：'+stampText(check.started))
+   if(!check.saved&&check.scope==='all'&&!checked.size)txt('syncTitle','本地目录 · '+d.total+' 个仓库')
+ }
+ if(!d.busy&&d.last_full&&check.scope!=='all')txt('syncDate',$('syncDate').textContent+'　·　最近全量检查 '+d.last_full)
+ if(!d.busy&&!d.offline&&!d.error&&d.message)txt('syncDate',$('syncDate').textContent+'　·　'+d.message)
+ txt('syncError',lines.filter(Boolean).join('　'));$('syncError').hidden=!$('syncError').textContent
+ const failures=$('issueList');failures.replaceChildren()
+ $('syncIssues').hidden=!entries.length
+ txt('issueCount',summary+' · 自动重试，查看原因')
+ for(const [key,msg] of entries){
+  const name=key.split(' · ')[0],line=ui('div','issueItem')
+  const previous=!checked.has(key)&&!key.includes(' · ')
+  const detail=msg===oldError?'此前未保存失败原因':msg
+  const note=previous?'历史记录 · 本次未复查。'+detail:detail
+  line.append(ui('b','',key),ui('span','',note))
+  if(d.repos.find(r=>r.name===name)?.ref&&!key.includes(' · '))line.append(ui('small','','保留上次索引'))
+ 
+  failures.append(line)
+ }
+ const pane=$('changeLog');pane.replaceChildren()
+ for(const r of d.repos.filter(x=>x.stale&&x.deep))pane.append(ui('p','helper',r.name+' · 上游有变化，索引待复查'))
+ if(!d.events.length&&!d.repos.some(x=>x.stale&&x.deep))pane.append(ui('p','helper',d.updated?'尚未记录到变化。':'首次同步将建立对照目录。'))
+ for(const e of d.events){
+  const item=ui('div','changeEntry')
+  item.append(ui('small','',stampText(e.time)),ui('b','',e.repo),ui('span','',e.kind+(e.ops.length?' · '+e.ops.length+' 项':'')))
+  if(e.ops.length)item.append(ui('span','',e.ops.slice(0,4).join('、')+(e.ops.length>4?' …':'')))
+  if(d.repos.some(v=>v.name===e.repo))item.append(act('查看',async()=>{await switchRepo(e.repo)
+   if(repo!==e.repo||!tree)return
+   if(e.kind==='新增示例'){
+    $('examplesFound').open=true
+    $('exampleQuery').value=e.ops.length===1?e.ops[0]:''
+    renderExamples()
+   }else if(['新增候选','实现或测试变化','与固定版不同'].includes(e.kind)){
+    if(e.ops.length===1)$('opQuery').value=e.ops[0]
+    else $('regFilter').value='new'
+    renderOps()
+   }
+   $('currentRepo').scrollIntoView?.({block:'nearest'})}))
+  pane.append(item)
+ }
+}
+let indexRequest=0
+async function refreshIndex(command){
+
+ try{
+  const ticket=++indexRequest
+  const d=command?await localPost('/registry',command):await get('/registry')
+  if(ticket!==indexRequest){if(command)refreshIndex();return}
+  if(!d||!Array.isArray(d.repos))throw Error('本机返回的仓库目录格式不完整')
+  const redraw=!feed||feed.updated!==d.updated||(!d.busy&&(command||feed.busy||feed.last_attempt!==d.last_attempt||!$('registry').hidden))||repo!==tree?.name
+  feed=d;updatePicker();showStatus(d);readiness()
+  if(!redraw)repoList()
+  if(redraw){
+   if(!d.repos.some(r=>r.name===repo))repo=d.repos[0]?.name||'FlagGems'
+   await switchRepo(repo,false)
+  }
+  if(d.busy&&!watchUpdate){watchUpdate=true;setTimeout(()=>{watchUpdate=false;refreshIndex()},1800)}
+ }catch(e){
+  $('syncError').hidden=false;txt('syncError','无法读取本机检查状态，服务恢复后自动重试。'+e.message)
+  if(feed?.busy&&!watchUpdate){watchUpdate=true;setTimeout(()=>{watchUpdate=false;refreshIndex()},4000)}
+ }
+}
+function regAction(body){return refreshIndex(body)}
+$('category').onchange=$('libQuery').oninput=repoList
+$('everyRepo').onclick=()=>{showAll=true;repoList()}
+$('keyRepos').onclick=()=>{showAll=false;$('libQuery').value='';repoList()}
+$('opQuery').oninput=$('regFilter').onchange=()=>{screenNo=0;renderOps()}
+$('prevOps').onclick=()=>{screenNo--;renderOps()}
+$('nextOps').onclick=()=>{screenNo++;renderOps()}
+$('libraryLink').onclick=()=>{page('registry');refreshIndex()}
+$('registryTab').onclick=()=>{page('registry');refreshIndex()}
+$('configOut').onclick=async()=>{
+ try{
+ const shape=$('shape').value
+ const payload={schema:'flagos.recipe/1',op:op(),library:spec().library,revision:'default-head',dtype:$('dtype').value,shape:shape==='all'?'all':spec().shapes[Number(shape)]}
+ const v=await localPost('/api/v1/recipes',payload)
+ const a=ui('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(v.recipe,null,2)],{type:'application/json'}));a.download=op()+'.recipe.json';a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ }catch(e){notify('导出配置失败',e.message)}
+}
+$('configIn').onclick=()=>$('loadRecipe').click()
+$('loadRecipe').onchange=async e=>{
+ const file=e.target.files[0];e.target.value=''
+ if(!file||host.busy)return
+ try{
+ if(file.size>4096)throw Error('请使用实验配置 JSON 文件')
+ const v=await localPost('/api/v1/recipes/validate',JSON.parse(await file.text()))
+ choose(v.library,v.op)
+ $('dtype').value=v.dtype
+ $('shape').value=v.shape==='all'?'all':String(spec().shapes.findIndex(([a,b])=>a===v.shape[0]&&b===v.shape[1]))
+ change()
+ notify('已载入实验配置','已保留当前显卡和环境选项。确认输入后再运行，本次没有安装或启动任务。')
+ }catch(e){notify('不能使用这份配置',e.message)}
+}
+
+// Storage feature: no paths are sent to the server for open, preview or delete.
+const storageAPI='/api/v1/storage'
+let storeBusy=false
+const storeEl=(tag,text,cls='')=>{const n=document.createElement(tag);n.textContent=text;n.className=cls;return n}
+const storeSize=n=>n==null?'未统计':n>=2**30?(n/2**30).toFixed(2)+' GiB':n>=2**20?(n/2**20).toFixed(1)+' MiB':n>=1024?(n/1024).toFixed(1)+' KiB':n+' B'
+// All local storage calls use this adapter. Replace it for a remote workspace.
+const storeClient={read:()=>get(storageAPI),command:body=>localPost(storageAPI,body)}
+const storeCmd=body=>storeClient.command(body)
+function feedback(text,error=false){
+ txt('storeMsg',text);$('storeMsg').className=error?'problem':''
+}
+function confirmStorage(title,question,ok,fn,risk=false){
+ txt('storeTitle',title);txt('storeQuestion',question);txt('storeConfirm',ok)
+ $('storeConfirm').className=risk?'red':'primary'
+ $('storeCancel').onclick=()=>$('storeDialog').close()
+ $('storeConfirm').onclick=()=>{$('storeDialog').close();storageTask(fn)}
+ $('storeDialog').showModal()
+}
+async function storageTask(fn){
+ if(storeBusy)return
+ storeBusy=true
+ $('scanStorage').disabled=true
+ try{await fn()}catch(e){feedback(e.message,true);notify('未完成操作',e.message)}
+ finally{storeBusy=false;$('scanStorage').disabled=false}
+}
+function storageButton(text,cls,fn){
+ const b=storeEl('button',text,cls);b.type='button';b.onclick=()=>storageTask(fn);return b
+}
+async function showFolder(item){
+ await storeCmd({action:'open',id:item.id})
+ feedback('已请求打开 '+item.explorer)
+}
+async function clearItem(item){
+ const data=await storeCmd({action:'preview',id:item.id})
+ const target=data.item
+ const isEnv=target.kind==='env'
+ confirmStorage(isEnv?'清理这个实验环境？':'清理这项缓存？',target.title+'\n'+target.path+'\n文件合计 '+storeSize(target.size)+'\n\n'+
+ (isEnv?'将永久删除此目录内的所有文件。使用它的算子下次需重新准备。':'下次运行可能需要重新下载或编译。')+
+ '\n原 Python 和历史成绩保留。请先停止其他使用此目录的程序。','确认清理',async()=>{
+  await storeCmd({action:'confirm',token:data.token})
+  await refreshStorage('已清理 '+target.title)
+  await inspect()
+ },true)
+}
+async function showDeps(item,box){
+ box.replaceChildren(storeEl('p','正在读取安装信息…','helper'))
+ try{
+  const {packages}=await storeCmd({action:'packages',id:item.id})
+  const filter=storeEl('input','');filter.value=''
+  filter.placeholder='搜索包名或来源，如 torch、平台补装'
+  const count=storeEl('small',''),body=storeEl('div','')
+  function paint(){
+   const chosen=packages.filter(p=>(p.name+' '+p.source).toLowerCase().includes(filter.value.trim().toLowerCase()))
+   count.textContent='显示 '+chosen.length+' / '+packages.length+' 项'
+   const table=storeEl('table','')
+   for(const row of [['依赖','版本','来源','安装位置'],...chosen.map(p=>[p.name,p.version,p.source,p.path])]){
+    const tr=storeEl('tr','')
+    row.forEach(x=>tr.append(storeEl(table.childNodes.length?'td':'th',x)))
+    table.append(tr)
+   }
+   body.replaceChildren(table)
+  }
+  filter.oninput=paint
+  const head=storeEl('div','','line');head.append(filter,count)
+  box.replaceChildren(head,body);paint()
+  if(!packages.length)box.replaceChildren(storeEl('p','没有读到已安装包的元数据。请先准备并验证环境。','helper'))
+ }catch(e){box.replaceChildren(storeEl('p',e.message,'warn'))}
+}
+function storageRow(x){
+ const row=storeEl('div','','storeRow'),line=storeEl('div','','line'),buttons=storeEl('div','','storeActions')
+ const isEnv=x.kind==='env'
+ line.append(storeEl('h3',x.title))
+ if(isEnv){
+   line.append(storeEl('span',x.live?'在线版':'固定版','pill blue'))
+   line.append(storeEl('small',x.ready?'已保存验证记录':x.exists?'待核验':'尚未准备'))
+ }
+ line.append(storeEl('span',x.size==null?(x.exists?'未统计':'—'):storeSize(x.size),'push used'))
+ if(x.exists){
+  buttons.append(storageButton('打开目录 ↗','link',()=>showFolder(x)))
+  if(!x.blocked)buttons.append(storageButton(isEnv?'清理环境':'清理缓存','red',()=>clearItem(x)))
+  else if(x.kind!=='protected')buttons.append(storeEl('small',x.blocked))
+ }else if(!isEnv||x.blocked!=='尚未创建')buttons.append(storeEl('small',x.blocked))
+ line.append(buttons)
+ const paths=storeEl('details','')
+ paths.append(storeEl('summary','位置详情'),storeEl('code',x.venv||x.path),storageButton('复制','link',()=>navigator.clipboard.writeText(x.venv||x.path)))
+ row.append(line,paths)
+ if(x.explorer&&x.explorer!==(x.venv||x.path)&&x.exists)paths.append(storeEl('small','资源管理器：'+x.explorer))
+ if(isEnv&&x.venv&&x.venv===report?.install_path)line.childNodes[0].className='currentEnv'
+ if(x.origin)row.append(storeEl('small','复用自 '+x.origin))
+ if(x.exists&&isEnv){
+  const more=storeEl('details',''),box=storeEl('div','')
+  more.append(storeEl('summary','依赖版本与来源'),box)
+  more.ontoggle=()=>{if(more.open&&!box.childNodes.length)showDeps(x,box)}
+  row.append(more)
+ }
+ return row
+}
+function paintStore(data){
+ const root=data.items.find(x=>x.kind==='root')
+ $('showRoot').disabled=!root?.exists
+ $('showRoot').onclick=()=>storageTask(()=>showFolder(root))
+ txt('storeBadge',data.custom?'自定义位置':'默认位置')
+ $('copyRoot').onclick=()=>navigator.clipboard.writeText($('storePath').textContent)
+ txt('storePath',root?.explorer||data.root)
+ $('storeInput').value=data.parent
+ txt('defaultRoot','默认位置：'+data.default)
+ $('resetRoot').disabled=!data.custom
+ txt('basePython','复用模式的候选原解释器：'+data.origin+'。只列出当前目录中的环境。同库、同版本类型和同模式的算子共用环境。')
+ const items=data.items.filter(x=>x.exists)
+ const sum=k=>items.filter(x=>x.kind===k).reduce((s,x)=>s+(x.size||0),0)
+ const breakdown=[['实验环境',sum('env'),'#2858ce'],['缓存',sum('cache'),'#16937c'],['保留项目',sum('protected'),'#90a3be']]
+ const total=breakdown.reduce((s,row)=>s+row[1],0)
+ $('storeStats').replaceChildren();$('storeBar').replaceChildren()
+ for(const [label,n,color] of [['所列文件合计',total,'#13264b'],...breakdown]){
+   const el=storeEl('div','');el.style.setProperty('--swatch',color)
+   el.append(storeEl('small',label),storeEl('b',storeSize(n)));$('storeStats').append(el)
+   if(n&&label!=='所列文件合计'){
+    const stripe=storeEl('span','');stripe.style.flex=String(n/total);stripe.style.setProperty('--swatch',color);$('storeBar').append(stripe)
+   }
+ }
+ $('storeBar').hidden=!total
+ const selected=data.items.find(x=>x.venv&&x.venv===report?.install_path)
+ txt('storeFocus',selected?'当前选择：'+selected.title:'当前目录')
+ const rows=data.items.filter(x=>x.kind==='env'&&(x.live||x.exists||x===selected||x.blocked!=='尚未创建'))
+ if(selected)rows.sort((x,y)=>Number(y===selected)-Number(x===selected))
+ $('envRows').replaceChildren(...rows.map(storageRow))
+ for(const [kind,id] of [['cache','cacheRows'],['protected','keepRows']]){
+   const group=data.items.filter(x=>x.kind===kind&&(x.exists||x.blocked!=='尚未创建'))
+   $(id).replaceChildren(...(group.length?group.map(storageRow):[storeEl('p',kind==='cache'?'当前没有平台缓存。':'尚无保留项目。','helper')]))
+ }
+ txt('storeInfo',(data.disk.host?data.disk.host.volume+' 可用 '+storeSize(data.disk.host.available):'Windows 宿主盘剩余空间未确认')+'　·　文件大小不等于清理后实际释放的空间。')
+}
+async function refreshStorage(note=''){
+ feedback('正在统计目录大小…')
+ const data=await storeClient.read()
+ if(data.error){
+  $('storeConfig').hidden=false;$('resetRoot').disabled=false;$('showRoot').disabled=true
+  txt('storePath','当前目录不可用');txt('defaultRoot','默认位置：'+data.default)
+  for(const id of ['envRows','cacheRows','keepRows','storeStats','storeBar','storeInfo','basePython'])$(id).replaceChildren()
+  feedback(data.error,true);return
+ }
+ paintStore(data);feedback(note)
+}
+function switchLocation(parent){
+ if(parent!==''&&!parent.trim())return feedback('请输入位置。',true)
+ confirmStorage('切换实验目录？',(parent?'新位置：'+parent+' 下的 FlagOS-Lab-Data':'恢复默认目录')+
+ '\n\n现有文件不会搬移或删除。未在新位置准备过的环境需要重新安装。','确认切换',async()=>{
+   await storeCmd({action:'location',parent})
+   $('storeConfig').hidden=true
+   await inspect()
+   await refreshStorage('位置已保存。旧文件未移动。')
+ })
+}
+$('applyRoot').onclick=()=>{const v=$('storeInput').value.trim();if(v)switchLocation(v);else feedback('请输入新位置，或点击恢复默认。',true)}
+$('resetRoot').onclick=()=>switchLocation('')
+$('editRoot').onclick=()=>{$('storeConfig').hidden=!$('storeConfig').hidden}
+$('scanStorage').onclick=()=>storageTask(()=>refreshStorage())
+$('storageJump').onclick=()=>page('storageLab')
+
+init()
+</script></body></html>
