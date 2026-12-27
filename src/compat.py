@@ -20,13 +20,22 @@ INIT='src/flag_blas/runtime/backend/_nvidia/ops/__init__.py'
 
 INIT_HASH='9f473c7ae8bc89c32feab0fc8fb23504e935933be6542ac495c4209ac1b0cdee'
 
+CAP='12.0'
+
+def known_import_failure(identity, phase, error):
+    return (phase=='validate' and identity.get('operation')=='axpy'
+            and identity.get('task')=='run' and identity.get('source')=='上游提交'
+            and identity.get('commit')==REV and identity.get('requested_patch')=='none'
+            and identity.get('applied_patch')=='none'
+            and str(error).strip().endswith("RuntimeError: Import vendor extra lib failed: 'dgemm_hopper'"))
+
 def apply_online(src,revision,cap):
     from hashlib import sha256
     import difflib
     path=src/INIT
     old=path.read_bytes()
     before=sha256(old).hexdigest()
-    if (revision!=REV or cap!='12.0' or
+    if (revision!=REV or cap!=CAP or
             before!=INIT_HASH):
         raise ValueError('兼容模式仅支持 SM 12.0 和已核验的 FlagBLAS ac2db1735958 源码')
     isolate_axpy(src)

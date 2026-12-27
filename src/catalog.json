@@ -199,7 +199,7 @@
     "library": "FlagBLAS",
     "name": "AXPY",
     "category": "向量运算",
-    "description": "执行 y ← 0.5x + y；FP32 为 SAXPY，FP64 为 DAXPY。默认使用官方原版。",
+    "description": "执行 y ← 0.5x + y；FP32 为 SAXPY，FP64 为 DAXPY。兼容副本的结果与官方原版分开记录。",
     "dtypes": [
       "float32",
       "float64"

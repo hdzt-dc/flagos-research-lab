@@ -67,6 +67,23 @@ setImmediate(async()=>{
  assert.deepEqual(sent,['/run/softmax/0/float32/2/repair'])
  e.repoPicker.value='FlagBLAS';e.repoPicker.onchange()
  assert.equal(e.op.value,'axpy')
+ const store=new Map()
+ run.sessionStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}
+ const rev='a'.repeat(40)
+ system.axpy_policy={revision:rev,patch:'test',cap:'12.0'}
+ system.cards[0].gpu_key='card1'
+ vm.runInNewContext("feed={heads:{FlagBLAS:{commit:'a'.repeat(40)}}};readiness()",run)
+ assert.equal(e.patchOpt.value,'')
+ assert.equal(e.go.disabled,true)
+ e.patchOpt.value='copy';e.patchOpt.onchange()
+ const choice=()=>vm.runInNewContext('versionChoice().choice',run)
+ system.cards[0].gpu_key='card2';assert.equal(choice(),'')
+ system.cards[0].gpu_key='card1';assert.equal(choice(),'copy')
+ vm.runInNewContext("feed.heads.FlagBLAS.commit='b'.repeat(40)",run)
+ assert.equal(choice(),'original')
+ assert.equal(e.patchOpt.disabled,true)
+ system.offline_mode=true;assert.equal(choice(),'original');assert.ok(e.patchRow.hidden)
+ system.offline_mode=false
  assert.equal(e.chart.hidden,true)
  e.repoPicker.value='FlagGems';e.repoPicker.onchange()
  e.op.value='relu';e.op.onchange()

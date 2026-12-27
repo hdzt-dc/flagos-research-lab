@@ -83,7 +83,14 @@ form label,fieldset legend{font-weight:600;display:block;margin:14px 0 6px}selec
 <button id=browseSelected type=button hidden>查看仓库目录 →</button>
 <div id=runConfig>
 <label for=op>算子</label><select id=op></select>
-<label id=patchRow hidden><input type=checkbox id=patchOpt> 使用兼容副本 · 仅 SM 12.0 / ac2db1735958，跳过 Hopper GEMM 导入，保留 AXPY 校验。仅单次在线实验。</label><p id=description class=helper></p>
+<div id=patchRow hidden>
+<label for=patchOpt>运行版本</label>
+<select id=patchOpt aria-describedby="patchHelp">
+<option value="">请选择运行版本</option>
+<option value="original">官方原版 · 不修改源码</option>
+<option value="copy">兼容副本 · 保留 AXPY 校验</option>
+</select>
+<p class=helper id=patchHelp></p></div><p id=description class=helper></p>
 <div id=runSource class=helper style="margin:8px 0 12px;padding:10px 12px;border-left:3px solid #3161ca;background:#f0f5ff;color:#223f68;border-radius:4px" role=status>运行时只下载所选库，同一版本复用。</div>
 <div class=two><div><label for=dtype>数据精度</label><select id=dtype></select></div><div><label for=shape>输入规模</label><select id=shape></select></div></div>
 <div class=divider></div>
@@ -253,7 +260,7 @@ function inputs(){
  $('dtype').replaceChildren(...v.dtypes.map(s=>new Option(prec(s),s)),new Option('全部','all'))
  $('shape').replaceChildren(...v.shapes.map(([a,b],i)=>new Option(dims(op(),a,b),String(i))),new Option('全部','all'))
  $('shape').value='1'
- $('patchRow').hidden=op()!=='axpy';$('patchOpt').checked=false
+
  txt('description',v.description+(v.verified?' 旧版有实测记录，新提交需重新验证。':' 尚未在本工具中完成 GPU 实测。'))
  const branch=feed?.repos?.find(r=>r.name===v.library)?.branch||'HEAD'
  $('src').href=webRef(v.library,branch,v.source);$('official').href=webRef(v.library,branch,v.official_test.split('::')[0]);$('bench').href=webRef(v.library,branch,v.benchmark)
@@ -281,6 +288,30 @@ function space(d){
  entry($('disks'),'空间初筛上限',gib(d.usable))
  txt('limits',d.kind==='wsl'?'Ubuntu 的虚拟磁盘按需增长。WSL 剩余额度不是 Windows 硬盘剩余空间。'+(b?'检查时取两者较小值，实际还需为临时文件留空间。':'无法核对时，请在 Windows 的“此电脑”确认存放 Ubuntu 的硬盘。'):'这里是实验目录所在盘的磁盘空间。显存供 GPU 计算使用，系统内存供正在运行的程序使用。')
 }
+// A choice belongs to this tab, GPU and upstream version. Never infer consent from a result.
+function versionChoice(){
+ const c=card(), policy=host.axpy_policy, item=feed?.heads?.FlagBLAS
+ const active=op()==='axpy'&&$('task').value==='run'&&!host.offline_mode&&c?.ready&&policy&&c.cap===policy.cap
+ const rev=item?.commit
+ const known=active&&rev===policy.revision
+ const eligible=active&&(!rev||known)
+ const pick=$('patchOpt')
+ const key=eligible&&c.gpu_key&&known?'axpy:'+c.gpu_key+':'+rev+':'+policy.patch:''
+ const scope=active?[c.gpu_key,c.index,rev,policy.patch].join('/'):''
+ if(pick.dataset.scope!==scope){
+   pick.dataset.scope=scope
+   pick.value=''
+   try{if(key)pick.value=sessionStorage.getItem(key)||''}catch{}
+ }
+ pick.onchange=()=>{try{if(key)sessionStorage.setItem(key,pick.value)}catch{} findResult();readiness()}
+ $('patchRow').hidden=!active
+ pick.disabled=!!host.busy||waiting||!eligible
+ if(!eligible)pick.value='original'
+ if(active)txt('patchHelp',!eligible?'当前版本未核验兼容方案，仅使用官方原版。':
+   (known?'此版本的原版在这款显卡上曾因加载其他矩阵运算失败。':'版本待核对。原版在部分版本上会导入失败。')+
+   '想测 AXPY 可选兼容副本，仅在临时目录跳过无关导入，成绩单独标记。运行时复核版本和文件，不匹配就停止。')
+ return {scope,choice:active?pick.value:'original'}
+}
 function readiness(){
  const active=typeof catalog!=='undefined'&&catalog[op()]
  if(active){
@@ -298,8 +329,10 @@ function readiness(){
  const blocked=!!(selectedLibrary!==spec()?.library||host.os==='Windows'||waiting||host.busy||!report||!card()?.ready||report.issues.length)
  const task=$('task').value
  const multi=task==='ab'&&[$('dtype').value,$('shape').value].includes('all')
- $('go').disabled=blocked||multi
+ const v=versionChoice()
+ $('go').disabled=blocked||multi||!v.choice
  $('go').textContent=host.os==='Windows'?'浏览模式 · GPU 实验需要 Ubuntu':host.busy?'正在运行…':!report?'检查中…':multi?'对比需选定一个精度和规模':blocked?'查看检测建议':({prepare:'准备并验证',export:'验证并导出标准包',ab:'开始四轮对比',run:'运行 '+spec().name+'  →'})[task]
+ if(!v.choice&&!blocked)txt('go','请先选择运行版本')
  for(const id of ['device','op','dtype','shape','standard','repair','task','repoPicker','refresh','probe','repeat','replay','file','import'])$(id).disabled=!!host.busy||waiting
  $('probe').disabled||=!host.transfer
  $('go').title=blocked?'先处理环境检查中的问题':''
@@ -481,7 +514,8 @@ function listRecords(){
 
 function signature(r){
  const e=r.env
- return JSON.stringify([r.op,e.torch,e.torch_cuda,e.triton,e.flag_gems,e.flag_blas,e.seed,e.operation,e.warmup_ms,e.measurement_ms,e.trials,e.samples,e.warmup])
+ const src=e.source_record
+ return JSON.stringify([r.op,src?.commit,src?.applied_patch,src?.patch_sha256,e.torch,e.torch_cuda,e.triton,e.flag_gems,e.flag_blas,e.seed,e.operation,e.warmup_ms,e.measurement_ms,e.trials,e.samples,e.warmup])
 }
 function rowID(t){return JSON.stringify([t.dtype,t.rows,t.columns])}
 function match(a,b){return signature(a)===signature(b)&&a.rows.some(x=>b.rows.some(y=>rowID(x)===rowID(y)))}
@@ -541,8 +575,7 @@ function change(check=true){
  if(!host.busy&&$('progress').dataset.done==='1')$('progress').hidden=true
 }
 function pageSelection(){
- $('patchRow').hidden=op()!=='axpy'||$('task').value!=='run'
- if($('patchRow').hidden)$('patchOpt').checked=false
+
  if($('task').value==='export'&&mode()!=='standard')$('task').value='run'
  $('task').options[3].disabled=mode()!=='standard'
  txt('taskHelp',({run:'准备好后自动计时，结果保存在实验记录。',prepare:'只测试环境是否能用，不生成算子成绩。',ab:'选定一个精度和规模。两种环境各运行两次，按 A → B → B → A 比较。',export:'导出到当前运行目录的 packs/ 子目录，请预留额外磁盘空间。'})[$('task').value])
@@ -587,22 +620,26 @@ $('repeat').onclick=()=>restore(true)
 $('config').onsubmit=e=>{e.preventDefault();review()}
 function review(){
  if($('go').disabled)return
- const job=$('task').value, a=spec()
+ const job=$('task').value, a=spec(), v=versionChoice()
+ if(!v.choice)return
  let prompt=[a.library+' / '+a.name+' · '+$('dtype').selectedOptions[0].text+' · '+$('shape').selectedOptions[0].text,card().name,modeName(mode())]
+ if(op()==='axpy'&&job==='run'&&!host.offline_mode)prompt.push(v.choice==='copy'?'兼容副本 · 仅修改临时导入，结果标记为兼容副本。':'官方原版 · 不打补丁，遇到导入问题会停止。')
  if(job==='ab')prompt.push('交替进行四轮，两边都要准备环境。一旦出错会停止。')
  if(job==='export')prompt.push('仅导出旧版固定包，不是在线实验。仅供可信的同平台用户使用。')
  else prompt.push(host.offline_mode?'离线预装模式：使用本地预装版本。':'将从 GitHub 仓库目录读取 '+a.library+' 默认分支最新提交，并运行该提交的第三方代码。若版本无法确认或不兼容，实验会停止，不会切回旧版。')
  if(!report.disk.host&&report.disk.kind==='wsl')prompt.push('没有确认 Ubuntu 虚拟磁盘所在盘。请先到 Windows 核对磁盘空间。')
  prompt.push('首次可能下载数 GB 依赖。独立环境不是安全沙箱，上游代码能以当前用户权限运行。请在普通用户账户中确认信任后再开始。')
- ask('确认实验配置',prompt.join('\n\n'),job==='run'?'开始运行':'确认开始',()=>start(job))
+ ask('确认实验配置',prompt.join('\n\n'),job==='run'?'开始运行':'确认开始',()=>start(job,v))
 }
-async function start(task){
+async function start(task,approved){
+ const current=versionChoice()
+ if(approved&&(approved.scope!==current.scope||approved.choice!==current.choice))return notify('运行版本已变化','请核对设备与版本后重新确认。')
  if(host.busy||waiting)return
  waiting=true;readiness()
  const path=task==='transfer'?'/transfer':'/'+[task,op(),$('device').value,$('dtype').value,$('shape').value,mode()].join('/')
  page('desk');$('progress').hidden=false;txt('status','准备启动…');$('log').textContent=''
  try{
-   let r=await fetch(path,{method:'POST',headers:{'X-Lab':'1','X-AXPY-Compat':op()==='axpy'&&$('patchOpt').checked&&task==='run'?'1':'0'}})
+   let r=await fetch(path,{method:'POST',headers:{'X-Lab':'1','X-AXPY-Compat':op()==='axpy'&&approved?.choice==='copy'&&task==='run'?'1':'0'}})
    if(!r.ok)throw Error(r.status===409?'已经有实验在运行。':'服务未接受任务，请重新检查设备与参数。')
    waiting=false;prevJob='';await poll(true)
    $('progress').scrollIntoView({block:'center',behavior:'smooth'})
@@ -733,7 +770,7 @@ function jumpOp(k){
 let profileData=null
 function verified(key){
  const p=profileData,c=card()
- if(!p?.sha||p.stale||p.name!==repo||$('patchOpt').checked||!feed.heads?.[repo]?.commit||feed.heads[repo].commit!==p.sha||!c?.gpu_key||!report?.runtime_id||op()!==key||host.offline_mode||feed.error)return
+ if(!p?.sha||p.stale||p.name!==repo||$('patchOpt').value==='copy'||!feed.heads?.[repo]?.commit||feed.heads[repo].commit!==p.sha||!c?.gpu_key||!report?.runtime_id||op()!==key||host.offline_mode||feed.error)return
  return historyRows.find(r=>{
    const v=r.env,s=v?.source_record
    return r.op===key&&s?.operation===key&&s.commit===p.sha&&s.task==='run'&&s.archive_sha256&&s.applied_patch==='none'&&s.requested_patch==='none'&&

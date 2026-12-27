@@ -123,4 +123,19 @@ class Tests(unittest.TestCase):
                 self.assertEqual(result['env']['upstream']['commit'],A)
                 self.assertEqual(result['env']['upstream']['library'],repo)
 
+
+
+class ImportDiagnosis(unittest.TestCase):
+    def test_only_matching_original_failure(self):
+        import compat
+        identity=dict(operation='axpy',task='run',source='上游提交',commit=compat.REV,
+                      requested_patch='none',applied_patch='none')
+        error="RuntimeError: Import vendor extra lib failed: 'dgemm_hopper'"
+        check=compat.known_import_failure
+        self.assertTrue(check(identity,'validate',error))
+        for k in identity:
+            self.assertFalse(check(dict(identity,**{k:'other'}),'validate',error))
+        self.assertFalse(check(identity,'time',error))
+        self.assertFalse(check(identity,'validate',"'key'"))
+
 if __name__=='__main__':unittest.main()

@@ -90,7 +90,7 @@ def device_key(card):
 def safe_status():
     snap=dict(status)
     if snap.get('message','').endswith('（ABBA）'):snap['stage']='done'
-    snap.update(busy=lock.locked(),cards=[dict({k:v for k,v in c.items() if k!='uid'},gpu_key=device_key(c)) for c in cards],
+    snap.update(axpy_policy=dict(cap=axpy_compat.CAP,revision=axpy_compat.REV,patch=axpy_compat.PATCH),busy=lock.locked(),cards=[dict({k:v for k,v in c.items() if k!='uid'},gpu_key=device_key(c)) for c in cards],
                 os=platform.system(),wsl=machine.wsl(),now=time.time(),transfer=(sys.platform=='win32' or machine.wsl()),offline_mode=os.getenv('FLAGOS_LAB_OFFLINE')=='1')
     return snap
 
@@ -275,6 +275,9 @@ def run(op,card,dtype='all',shape='all',mode='standard',task='run',release=True,
             try:
                 (dest/'failure.json').write_text(json.dumps(dict(identity=identity,phase=status.get('stage'),error=str(e)[-1200:]),ensure_ascii=False),encoding='utf8')
             except OSError:pass
+        if card.get('cap')==axpy_compat.CAP and axpy_compat.known_import_failure(identity,status.get('stage'),e):
+            status.update(advice='官方原版加载其他矩阵运算时失败，AXPY 尚未开始。请在「运行版本」选择兼容副本后重新运行。',stage='error',failed_stage='validate',message='FlagBLAS 原版导入失败 · 未生成成绩')
+            return
         status.update(message=str(e),failed_stage=status.get('stage'),stage='error',advice=machine.diagnose(str(e)+'\n'+status['log']))
     finally:
         try:
@@ -475,10 +478,15 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError,KeyError): return self.send_error(400)
             for c in cards or [dict(index='none',ready=False)]:
                 if (task=='inspect' or c['ready']) and index==c['index']:
+                    choice=self.headers.get('X-AXPY-Compat','0')
+                    if choice not in ('0','1') or (choice=='1' and (
+                            op!='axpy' or task not in ('run','prepare') or
+                            c.get('cap')!=axpy_compat.CAP or os.environ.get('FLAGOS_LAB_OFFLINE')=='1')):
+                        return self.send_error(400)
                     if not lock.acquire(False): return self.send_error(409)
                     status.clear()
                     status.update(message='正在启动',log='',task=task,op=op,mode=mode,stage='prepare',started=time.time(),rounds=[],selection=dict(dtype=dtype,shape=shape))
-                    c=dict(c,request_patch=self.headers.get('X-AXPY-Compat')=='1')
+                    c=dict(c,request_patch=choice=='1')
                     threading.Thread(target=managed_job,args=(compare_modes if task=='ab' else run,op,c,dtype,shape,mode,task)).start()
                     return self.send(True)
         self.send_error(400)
