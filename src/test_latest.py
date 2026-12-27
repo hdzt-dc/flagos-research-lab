@@ -75,6 +75,35 @@ class Tests(unittest.TestCase):
         latest.checkout(self.home,self.root/'clean','FlagGems',A,self.note,grab)
         self.assertEqual(grab.call_count,4)
 
+    def test_metadata_link_policy_and_cached_provenance(self):
+        prefix='FlagGems-'+A+'/'
+        def archive(path,target):
+            f=self.root/'links.zip'
+            makezip(latest.archive_url('FlagGems',A),f,self.note)
+            with zipfile.ZipFile(f,'a') as z:
+                z.writestr(prefix+'.agents/skills/',b'')
+                m=zipfile.ZipInfo(prefix+path)
+                m.create_system=3
+                m.external_attr=0o120777<<16
+                z.writestr(m,target)
+            return f
+        for i,(name,target) in enumerate([('src/alias','../.agents/skills'),
+                ('.claude/skills','../../escape'),('.claude/skills','/etc'),
+                ('.claude/skills','../.agents/missing')]):
+            with self.subTest(target=target):
+                with self.assertRaises(ValueError):
+                    latest.unpack(archive(name,target),self.root/str(i),'FlagGems',A)
+        name,target='.claude/skills','../.agents/skills'
+        f=archive(name,target)
+        for i in range(2):
+            dst=self.root/('valid'+str(i))
+            meta=latest.checkout(self.home,dst,'FlagGems',A,self.note,
+                lambda url,tmp,note:tmp.write_bytes(f.read_bytes()))
+            self.assertEqual(meta['cache_hit'],bool(i))
+            self.assertEqual(meta['omitted_metadata_links'],[dict(path=name,target=target)])
+            self.assertFalse(os.path.lexists(dst/name))
+            self.assertTrue((dst/'src/flag_gems/__init__.py').is_file())
+
     def test_wrong_checkout_rejected(self):
         with patch.dict(os.environ,LAB_SELECTED_SRC=str(self.root),LAB_COMMIT=A):
             module=types.SimpleNamespace(__name__='flag_gems',__file__=str(self.root/'old/flag_gems/__init__.py'))
@@ -124,6 +153,21 @@ class Tests(unittest.TestCase):
                 self.assertEqual(result['env']['upstream']['library'],repo)
 
 
+
+class TransferTests(unittest.TestCase):
+    def test_progress_and_deadlines(self):
+        from io import BytesIO
+        payload=b'x'*(256*1024*20)
+        def transfer(interval,size=len(payload)):
+            source=BytesIO(payload)
+            source.headers={'Content-Length':str(size)}
+            output=BytesIO()
+            latest.stream_archive(source,output,lambda msg:None,0,iter(range(interval,3000,interval)).__next__)
+            return output.getvalue()
+        self.assertEqual(transfer(20),payload)
+        with self.assertRaisesRegex(ValueError,'不完整'):transfer(20,len(payload)+1)
+        with self.assertRaises(RuntimeError):transfer(90)
+        self.assertEqual(latest.transfer_budget(latest.LIMIT),1800)
 
 class ImportDiagnosis(unittest.TestCase):
     def test_only_matching_original_failure(self):

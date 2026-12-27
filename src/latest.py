@@ -27,6 +27,30 @@ def archive_url(repo,rev):
     check(repo,rev)
     return 'https://codeload.github.com/'+discovery.ORG+'/'+repo+'/zip/'+rev
 
+def transfer_budget(received):
+    # Allow slow but productive links. A socket with no data still times out in 30s.
+    # Five minutes of initial headroom, then 1s per 8 KiB, at most 30 minutes.
+    return min(1800,300+received/8192)
+
+def stream_archive(res,output,note,start,clock=time.monotonic):
+    total=int(res.headers.get('Content-Length',0))
+    if total<0 or total>LIMIT:raise ValueError('源码包长度无效或超过 192 MiB 限额')
+    received=0
+    last=start
+    while True:
+        block=res.read1(256*1024)
+        now=clock()
+        if now-start>transfer_budget(received):
+            raise RuntimeError('源码传输过慢或超过 30 分钟，未写入缓存。请检查网络。')
+        if not block:break
+        received+=len(block)
+        if received>LIMIT:raise ValueError('下载超出限额')
+        output.write(block)
+        if now-last>=1:
+            note('从 GitHub 获取所选库 · %.1f MiB · 平均 %.0f KiB/s'%(received/2**20,received/1024/(now-start)))
+            last=now
+    if total and total!=received:raise ValueError('源码包传输不完整')
+
 def fetch(url,dest,note):
     class Direct(urllib.request.HTTPRedirectHandler):
         def redirect_request(self,*args,**kwargs):return None
@@ -35,18 +59,7 @@ def fetch(url,dest,note):
     try:
         with urllib.request.build_opener(Direct()).open(request,timeout=30) as res,dest.open('xb') as output:
             if res.status!=200 or res.geturl()!=url:raise ValueError('源码地址不匹配')
-            total=int(res.headers.get('Content-Length',0))
-            if total>LIMIT:raise ValueError('源码包超过 192 MiB 限额')
-            n=0
-            while True:
-                if time.monotonic()-start>300:raise TimeoutError('源码下载时间过长')
-                b=res.read1(256*1024)
-                if not b:break
-                n+=len(b)
-                if n>LIMIT:raise ValueError('下载超出限额')
-                output.write(b)
-                note('从 GitHub 获取所选库 · %.1f MiB'%(n/2**20))
-            if total and total!=n:raise ValueError('源码包传输不完整')
+            stream_archive(res,output,note,start)
     except OSError as e:
         if isinstance(e,urllib.error.HTTPError):e.close()
         raise RuntimeError('获取源码失败：'+discovery.reason(e)+'。请检查 Ubuntu 到 codeload.github.com 的连接和本机磁盘。') from e
@@ -68,22 +81,41 @@ def unpack(archive,dst,repo,rev):
                 raise ValueError('源码包大小或文件数异常')
             if z.comment and z.comment.strip()!=rev.encode():raise ValueError('压缩包提交号不符')
             seen=set()
+            omitted=[]
+            directories={m.filename for m in files if m.is_dir()}
             for m in files:
                 name=m.filename
                 if name==prefix:continue
                 if not name.startswith(prefix):raise ValueError('下载的仓库或提交不匹配')
                 rel=name[len(prefix):].removesuffix('/')
                 if ('\\' in rel or ':' in rel or any(p in ('','.','..') for p in rel.split('/'))
-                    or stat.S_IFMT(m.external_attr>>16) not in (0,stat.S_IFDIR,stat.S_IFREG)
                     or rel in seen or m.file_size>128*1024**2):
-                    raise ValueError('源码包含不支持的路径、链接或文件')
+                    raise ValueError('源码路径重复、不安全或文件过大：'+rel[:180])
                 seen.add(rel)
+                kind=stat.S_IFMT(m.external_attr>>16)
+                if kind==stat.S_IFLNK:
+                    # Never create a link. Only omit internal tool metadata aliases,
+                    # never code, tests, package files, external or dangling targets.
+                    import posixpath
+                    if rel.split('/')[0] not in ('.claude','.agents','.github') or m.file_size>4096:
+                        raise ValueError('不支持实验源码链接：'+rel[:180])
+                    target=z.read(m).decode('utf8')
+                    resolved=posixpath.normpath(posixpath.join(posixpath.dirname(rel),target))
+                    if (not target or any(ch in target for ch in ('\\',':','\0'))
+                            or resolved.split('/')[0] not in ('.claude','.agents','.github')
+                            or prefix+resolved+'/' not in directories):
+                        raise ValueError('工具目录链接目标无效：'+rel[:180])
+                    omitted.append(dict(path=rel,target=target))
+                    continue
+                if kind not in (0,stat.S_IFDIR,stat.S_IFREG):
+                    raise ValueError('不支持的源码文件类型：'+rel[:180])
                 if m.is_dir():continue
                 path=dst/rel
                 path.parent.mkdir(parents=True,exist_ok=True)
                 with z.open(m) as inp,path.open('xb') as out:shutil.copyfileobj(inp,out)
             if not (dst/'src'/LIBS[repo]/'__init__.py').is_file() or not (dst/'pyproject.toml').is_file():
                 raise ValueError('上游项目布局已变，停止测试，未切回原版')
+            return omitted
     except zipfile.BadZipFile as e:raise ValueError('GitHub 源码压缩包损坏，请重试') from e
 
 def checkout(home,dst,repo,rev,note,download=None):
@@ -95,18 +127,19 @@ def checkout(home,dst,repo,rev,note,download=None):
     hit=archive.is_file() and signature.is_file() and archive.stat().st_size<=LIMIT and signature.read_text().strip()==sha(archive)
     if hit:
         note('复用已校验源码 · '+repo+' @ '+rev[:12])
-        unpack(archive,dst,repo,rev)
+        omitted=unpack(archive,dst,repo,rev)
     else:
         note('下载 '+repo+' @ '+rev[:12])
         with tempfile.TemporaryDirectory(dir=cache) as folder:
             tmp=Path(folder)/'checkout.zip'
             (download or fetch)(archive_url(repo,rev),tmp,note)
-            unpack(tmp,dst,repo,rev)
+            omitted=unpack(tmp,dst,repo,rev)
             mark=Path(folder)/'hash'
             mark.write_text(sha(tmp))
             tmp.replace(archive)
             mark.replace(signature)
-    return dict(library=repo,commit=rev,archive_sha256=signature.read_text().strip(),cache_hit=hit)
+    for alias in omitted:note('未创建工具目录链接：'+alias['path']+' → '+alias['target'])
+    return dict(library=repo,commit=rev,omitted_metadata_links=omitted,archive_sha256=signature.read_text().strip(),cache_hit=hit)
 
 def verify(module):
     expected=Path(os.environ['LAB_SELECTED_SRC']).resolve()
