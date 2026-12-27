@@ -244,6 +244,10 @@ def fetch_source(base,gems,compat,progress=lambda msg:None):
         tree.rename(src)
     return src
 
+def _prepared(py,src,mode,outcome,key):
+    """Single constructor for every successful prepare() return."""
+    return py,src,dict(mode=mode,action=outcome,key=key)
+
 def prepare(home,gems,card,mode,call,env,progress,selected=None):
     live=selected is not None
     report=plan(home,gems,card,mode,live=live)
@@ -254,7 +258,7 @@ def prepare(home,gems,card,mode,call,env,progress,selected=None):
     profile=profile_for(gems,compat)
     archive=home/'packs'/(key+'.tar')
     py=python_path(base/'env')
-    src=base/'source'
+    src=selected if live else base/'source'
     outcome='cache'
     env.update(PIP_DISABLE_PIP_VERSION_CHECK='1',PYTHONDONTWRITEBYTECODE='1',PIP_REQUIRE_VIRTUALENV='1',
                PIP_CACHE_DIR=str(home/'cache/pip'),UV_CACHE_DIR=str(home/'cache/uv'))
@@ -297,7 +301,7 @@ def prepare(home,gems,card,mode,call,env,progress,selected=None):
             if not py.is_file() or not cfg.is_file(): raise RuntimeError('环境包不完整')
             new='home = '+str(base/'runtime/bin')+'\ninclude-system-site-packages = false\nversion = 3.12\n'
             if cfg.read_text()!=new: cfg.write_text(new)
-            return py,src,dict(mode=mode,action=outcome,key=key)
+            return _prepared(py,src,mode,outcome,key)
     else:
         origin=source_python()
         info=inspect_python(origin)
@@ -311,7 +315,7 @@ def prepare(home,gems,card,mode,call,env,progress,selected=None):
         outcome='cache' if report['cached'] else 'reuse'
         if 'pip' not in inspect_python(py)['packages']:
             call(py,'-I','-m','ensurepip')
-    src=selected if live else fetch_source(base,gems,compat,progress)
+    if not live: src=fetch_source(base,gems,compat,progress)
     progress('核对本地依赖版本')
     packages=inspect_python(py)['packages']
     desired=requirements(gems)
@@ -354,7 +358,7 @@ def prepare(home,gems,card,mode,call,env,progress,selected=None):
                 if not link.exists(): link.symlink_to('../../runtime/bin/python3.12')
             (base/'env/pyvenv.cfg').write_text('home = '+str(runtime/'bin')+'\ninclude-system-site-packages = false\nversion = 3.12\n')
         (base/'bundle.json').write_text(json.dumps(profile))
-    return py,src,dict(mode=mode,action=outcome,key=key)
+    return _prepared(py,src,mode,outcome,key)
 
 def export_pack(base,out):
     if not (base/'ready.json').is_file(): raise ValueError('请先验证标准环境')

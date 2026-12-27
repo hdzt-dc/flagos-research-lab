@@ -105,8 +105,45 @@ class Modes(unittest.TestCase):
         fake_py=self.root/'env/bin/python'
         with patch.object(rt,'plan',return_value=report), patch.object(rt,'source_python',return_value=fake_py), patch.object(rt,'inspect_python',return_value=info), patch.object(rt,'overlay',return_value=fake_py), patch.object(rt,'gaps',return_value={}):
             py,src,prep=rt.prepare(self.root,False,self.card,'repair',lambda *a,**k:None,{},lambda m:None,selected=selected)
-        self.assertEqual(prep['key'],rt.online_key(False))
+        self.assertEqual(prep,dict(mode='repair',action='reuse',key=rt.online_key(False)))
         self.assertEqual(src,selected)
         self.assertEqual(py,fake_py)
+
+    def _prepare_cached_standard(self, gems, live):
+        key = rt.online_key(gems) if live else rt.key_for(gems, False)
+        base = self.root / 'standard' / key
+        py = rt.python_path(base / 'env')
+        py.parent.mkdir(parents=True)
+        py.write_text('stub', encoding='utf8')
+        (base / 'bundle.json').write_text(json.dumps(rt.profile_for(gems, False)), encoding='utf8')
+        cfg = base / 'env' / 'pyvenv.cfg'
+        cfg.write_text('stale', encoding='utf8')
+        cached_source = base / 'source'
+        cached_source.mkdir(parents=True)
+        report = dict(issues=[], key=key, cached=True)
+        return key, base, py, cfg, cached_source, report
+
+    def test_standard_cached_live_prepare_returns_selected_source_and_key(self):
+        for gems in (False, True):
+            with self.subTest(gems=gems):
+                selected = self.root / ('selected-%s' % gems)
+                selected.mkdir()
+                key, base, py, cfg, cached_source, report = self._prepare_cached_standard(gems, True)
+                with patch.object(rt, 'plan', return_value=report), patch.object(rt, 'fetch_source', side_effect=AssertionError('live cache must not load fixed source')):
+                    got_py, got_src, prep = rt.prepare(self.root, gems, self.card, 'standard', lambda *a, **k: None, {}, lambda m: None, selected=selected)
+                self.assertEqual(got_py, py)
+                self.assertEqual(got_src, selected)
+                self.assertEqual(prep, dict(mode='standard', action='cache', key=key))
+                self.assertNotEqual(cfg.read_text(encoding='utf8'), 'stale')
+
+    def test_standard_cached_offline_prepare_keeps_cached_source_and_key(self):
+        for gems in (False, True):
+            with self.subTest(gems=gems):
+                key, base, py, cfg, cached_source, report = self._prepare_cached_standard(gems, False)
+                with patch.object(rt, 'plan', return_value=report), patch.object(rt, 'fetch_source', side_effect=AssertionError('cached offline must not download')):
+                    got_py, got_src, prep = rt.prepare(self.root, gems, self.card, 'standard', lambda *a, **k: None, {}, lambda m: None)
+                self.assertEqual(got_py, py)
+                self.assertEqual(got_src, cached_source)
+                self.assertEqual(prep, dict(mode='standard', action='cache', key=key))
 
 if __name__=='__main__': unittest.main()
