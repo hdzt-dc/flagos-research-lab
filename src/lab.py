@@ -90,7 +90,7 @@ def device_key(card):
 def safe_status():
     snap=dict(status)
     if snap.get('message','').endswith('（ABBA）'):snap['stage']='done'
-    snap.update(axpy_policy=dict(cap=axpy_compat.CAP,revision=axpy_compat.REV,patch=axpy_compat.PATCH),busy=lock.locked(),cards=[dict({k:v for k,v in c.items() if k!='uid'},gpu_key=device_key(c)) for c in cards],
+    snap.update(axpy_policy=dict(tasks=axpy_compat.TASKS,cap=axpy_compat.CAP,revision=axpy_compat.REV,patch=axpy_compat.PATCH),busy=lock.locked(),cards=[dict({k:v for k,v in c.items() if k!='uid'},gpu_key=device_key(c)) for c in cards],
                 os=platform.system(),wsl=machine.wsl(),now=time.time(),transfer=(sys.platform=='win32' or machine.wsl()),offline_mode=os.getenv('FLAGOS_LAB_OFFLINE')=='1')
     return snap
 
@@ -155,7 +155,7 @@ def run(op,card,dtype='all',shape='all',mode='standard',task='run',release=True,
         gems=CATALOG[op]['library']=='FlagGems'
         if (task=='export' or offline) and gems:env['SETUPTOOLS_SCM_PRETEND_VERSION']='5.4.0'
         compat=False
-        if card.get('request_patch') and (offline or op!='axpy' or task not in ('prepare','run')):raise ValueError('仅支持在线 AXPY 准备和单次实验')
+        if card.get('request_patch') and (offline or op!='axpy' or task not in axpy_compat.TASKS):raise ValueError('仅支持在线 AXPY 准备和单次实验')
         env.pop('LAB_AXPY_IMPORT_PATCH',None)
         if compat and task=='export': env['LAB_AXPY_IMPORT_PATCH']='skip-hopper-gemm-v1'
         identity.update(source='上游提交' if not offline and task!='export' else '离线环境' if offline else '固定版导出',
@@ -231,7 +231,7 @@ def run(op,card,dtype='all',shape='all',mode='standard',task='run',release=True,
         if not offline:
             base=data_home()/mode/prep['key'] if live else src.parent
             (base/'ready.json').write_text(json.dumps(prep))
-            (dest/'preparation.json').write_text(json.dumps(prep))
+            (dest/'preparation.json').write_text(json.dumps(dict(prep,source_record=identity)))
         if task=='export':
             status.update(stage='export')
             status['message']='打包标准环境 · 仅供可信的同平台机器使用'
@@ -241,7 +241,7 @@ def run(op,card,dtype='all',shape='all',mode='standard',task='run',release=True,
             status.update(stage='done',message='已导出至 '+str(path),log='SHA-256: '+sha)
             return
         if task=='prepare':
-            status.update(stage='done',message='环境验证通过 · %.2f 秒 · 未运行正式算子测试'%prep['seconds']+(' · '+repo+' @ '+revision[:12] if live else ''))
+            status.update(stage='done',message=identity['source']+' · 环境验证通过 · %.2f 秒 · 未运行正式算子测试'%prep['seconds']+(' · '+repo+' @ '+revision[:12] if live else ''))
             return
         test_start=time.perf_counter()
         if gems:
@@ -275,15 +275,23 @@ def run(op,card,dtype='all',shape='all',mode='standard',task='run',release=True,
             try:
                 (dest/'failure.json').write_text(json.dumps(dict(identity=identity,phase=status.get('stage'),error=str(e)[-1200:]),ensure_ascii=False),encoding='utf8')
             except OSError:pass
-        if card.get('cap')==axpy_compat.CAP and axpy_compat.known_import_failure(identity,status.get('stage'),e):
-            status.update(advice='官方原版加载其他矩阵运算时失败，AXPY 尚未开始。请在「运行版本」选择兼容副本后重新运行。',stage='error',failed_stage='validate',message='FlagBLAS 原版导入失败 · 未生成成绩')
-            return
-        status.update(message=str(e),failed_stage=status.get('stage'),stage='error',advice=machine.diagnose(str(e)+'\n'+status['log']))
+        report_failure(card,identity,e)
     finally:
         try:
             if fetched:fetched.cleanup()
         finally:
             if release: finish()
+
+def report_failure(card,identity,error):
+    phase=status.get('stage')
+    if card.get('cap')==axpy_compat.CAP and axpy_compat.known_import_failure(identity,phase,error):
+        message='FlagBLAS 原版导入失败 · 未生成成绩'
+        advice='官方原版加载其他矩阵运算时失败，AXPY 尚未开始。请在「运行版本」选择兼容副本后重试。'
+    else:
+        message=str(error)
+        advice=machine.diagnose(message+'\n'+status['log'])
+    status.update(message=message,failed_stage=phase,stage='error',advice=advice)
+
 
 def compare_modes(op,card,dtype,shape,mode,task):
     """Alternate ABBA, keep failed records out, and never switch to a different input."""
@@ -478,9 +486,11 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError,KeyError): return self.send_error(400)
             for c in cards or [dict(index='none',ready=False)]:
                 if (task=='inspect' or c['ready']) and index==c['index']:
-                    choice=self.headers.get('X-AXPY-Compat','0')
+                    choices=self.headers.get_all('X-AXPY-Compat',['0'])
+                    if len(choices)!=1:return self.send_error(400)
+                    choice=choices[0]
                     if choice not in ('0','1') or (choice=='1' and (
-                            op!='axpy' or task not in ('run','prepare') or
+                            op!='axpy' or task not in axpy_compat.TASKS or
                             c.get('cap')!=axpy_compat.CAP or os.environ.get('FLAGOS_LAB_OFFLINE')=='1')):
                         return self.send_error(400)
                     if not lock.acquire(False): return self.send_error(409)

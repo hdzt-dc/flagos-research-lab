@@ -48,9 +48,33 @@ class Tests(unittest.TestCase):
                     self.assertEqual(request(path,'POST',headers)[0],400)
                 with lab.lock:
                     self.assertEqual(request('/run/axpy/0','POST',headers)[0],409)
-                with patch('lab.run') as mock:
-                    self.assertEqual(request('/run/axpy/0','POST',headers)[0],200)
-                    lab.lock.release()
+                # Only replace the GPU job. Exercise HTTP parsing, dispatch and locking.
+                received=[]
+                def capture(op,card,dtype,shape,mode,task):
+                    received.append((task,card['request_patch']))
+                    lab.finish()
+                with patch('lab.run',capture), patch.dict(lab.os.environ,FLAGOS_LAB_OFFLINE='0'):
+                    for task,op,cap,flag,offline in [
+                        ('run','axpy','8.0','1',False), ('run','softmax','12.0','1',False),
+                        ('run','axpy','12.0','yes',False), ('run','axpy','12.0','1',True),
+                        ('prepare','axpy','12.0','1',True), ('prepare','axpy','8.0','1',False),
+                        ('export','axpy','12.0','1',False), ('inspect','axpy','12.0','1',False),
+                        ('ab','axpy','12.0','1',False), ('delay','axpy','12.0','1',False),
+                    ]:
+                        with self.subTest(task=task,op=op,cap=cap,flag=flag,offline=offline):
+                            lab.cards[0]['cap']=cap
+                            lab.os.environ['FLAGOS_LAB_OFFLINE']=str(int(offline))
+                            path=f'/{task}/{op}/0/float32/1/standard'
+                            self.assertEqual(request(path,'POST',{**headers,'X-AXPY-Compat':flag})[0],400)
+                    self.assertEqual(received,[])
+                    for task in ('prepare','run'):
+                        for flag in ('1','0',None):
+                            h=dict(headers)
+                            if flag is not None:h['X-AXPY-Compat']=flag
+                            self.assertEqual(request(f'/{task}/axpy/0/float32/1/repair','POST',h)[0],200)
+                            self.assertTrue(lab.lock.acquire(timeout=5))
+                            lab.lock.release()
+                            self.assertEqual(received.pop(),(task,flag=='1'))
                 self.assertEqual(request('/../lab.py')[0],404)
             finally:
                 s.shutdown()

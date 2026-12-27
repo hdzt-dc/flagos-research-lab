@@ -291,7 +291,8 @@ function space(d){
 // A choice belongs to this tab, GPU and upstream version. Never infer consent from a result.
 function versionChoice(){
  const c=card(), policy=host.axpy_policy, item=feed?.heads?.FlagBLAS
- const active=op()==='axpy'&&$('task').value==='run'&&!host.offline_mode&&c?.ready&&policy&&c.cap===policy.cap
+ const onlineAxpy=op()==='axpy'&&!host.offline_mode&&policy?.tasks?.includes($('task').value)
+ const active=onlineAxpy&&c?.ready&&c.cap===policy.cap
  const rev=item?.commit
  const known=active&&rev===policy.revision
  const eligible=active&&(!rev||known)
@@ -310,7 +311,7 @@ function versionChoice(){
  if(active)txt('patchHelp',!eligible?'当前版本未核验兼容方案，仅使用官方原版。':
    (known?'此版本的原版在这款显卡上曾因加载其他矩阵运算失败。':'版本待核对。原版在部分版本上会导入失败。')+
    '想测 AXPY 可选兼容副本，仅在临时目录跳过无关导入，成绩单独标记。运行时复核版本和文件，不匹配就停止。')
- return {scope,choice:active?pick.value:'original'}
+ return {scope,onlineAxpy,choice:active?pick.value:'original'}
 }
 function readiness(){
  const active=typeof catalog!=='undefined'&&catalog[op()]
@@ -623,7 +624,7 @@ function review(){
  const job=$('task').value, a=spec(), v=versionChoice()
  if(!v.choice)return
  let prompt=[a.library+' / '+a.name+' · '+$('dtype').selectedOptions[0].text+' · '+$('shape').selectedOptions[0].text,card().name,modeName(mode())]
- if(op()==='axpy'&&job==='run'&&!host.offline_mode)prompt.push(v.choice==='copy'?'兼容副本 · 仅修改临时导入，结果标记为兼容副本。':'官方原版 · 不打补丁，遇到导入问题会停止。')
+ if(v.onlineAxpy)prompt.push(v.choice==='copy'?'兼容副本 · 仅修改临时导入，结果标记为兼容副本。':'官方原版 · 不打补丁，遇到导入问题会停止。')
  if(job==='ab')prompt.push('交替进行四轮，两边都要准备环境。一旦出错会停止。')
  if(job==='export')prompt.push('仅导出旧版固定包，不是在线实验。仅供可信的同平台用户使用。')
  else prompt.push(host.offline_mode?'离线预装模式：使用本地预装版本。':'将从 GitHub 仓库目录读取 '+a.library+' 默认分支最新提交，并运行该提交的第三方代码。若版本无法确认或不兼容，实验会停止，不会切回旧版。')
@@ -633,13 +634,13 @@ function review(){
 }
 async function start(task,approved){
  const current=versionChoice()
- if(approved&&(approved.scope!==current.scope||approved.choice!==current.choice))return notify('运行版本已变化','请核对设备与版本后重新确认。')
+ if(approved&&(task!==$('task').value||approved.scope!==current.scope||approved.choice!==current.choice))return notify('运行版本已变化','请核对设备与版本后重新确认。')
  if(host.busy||waiting)return
  waiting=true;readiness()
  const path=task==='transfer'?'/transfer':'/'+[task,op(),$('device').value,$('dtype').value,$('shape').value,mode()].join('/')
  page('desk');$('progress').hidden=false;txt('status','准备启动…');$('log').textContent=''
  try{
-   let r=await fetch(path,{method:'POST',headers:{'X-Lab':'1','X-AXPY-Compat':op()==='axpy'&&approved?.choice==='copy'&&task==='run'?'1':'0'}})
+   let r=await fetch(path,{method:'POST',headers:{'X-Lab':'1','X-AXPY-Compat':current.onlineAxpy&&approved?.choice==='copy'?'1':'0'}})
    if(!r.ok)throw Error(r.status===409?'已经有实验在运行。':'服务未接受任务，请重新检查设备与参数。')
    waiting=false;prevJob='';await poll(true)
    $('progress').scrollIntoView({block:'center',behavior:'smooth'})

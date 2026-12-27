@@ -7,6 +7,30 @@ import discovery
 
 
 class EntryTests(unittest.TestCase):
+    def test_release_checks_nested_sources(self):
+        import build_portable as pack
+        from zipfile import ZipFile
+        with tempfile.TemporaryDirectory() as folder, patch.object(pack,'ROOT',Path(folder)/'app'):
+            for name in (*pack.RELEASE,'src/README.md','src/new.py','local-only.txt'):
+                path=pack.ROOT/name
+                path.parent.mkdir(exist_ok=True,parents=True)
+                path.write_bytes(name.encode())
+            dest=Path(folder)/'release.zip'
+            pack.update_source()
+            first=(pack.ROOT/pack.DEVELOPER).read_bytes()
+            pack.update_source()
+            self.assertEqual(first,(pack.ROOT/pack.DEVELOPER).read_bytes())
+            (pack.ROOT/'src/new.py').write_bytes(b'changed')
+            with self.assertRaises(ValueError):pack.build(dest)
+            self.assertFalse(dest.exists())
+            pack.update_source()
+            pack.build(dest)
+            with ZipFile(dest) as release:
+                self.assertNotIn('local-only.txt',release.namelist())
+                pack.verify(release.read(pack.DEVELOPER),pack.sources())
+                self.assertEqual(release.read('src/new.py'),b'changed')
+            with self.assertRaises(FileExistsError):pack.build(dest)
+
     def test_browser_launcher(self):
         launcher=(lab.ROOT.parent/'FlagOS-Lab.cmd').read_text(encoding='ascii').lower()
         self.assertNotIn('wsl',launcher)

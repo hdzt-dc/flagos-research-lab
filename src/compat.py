@@ -21,10 +21,11 @@ INIT='src/flag_blas/runtime/backend/_nvidia/ops/__init__.py'
 INIT_HASH='9f473c7ae8bc89c32feab0fc8fb23504e935933be6542ac495c4209ac1b0cdee'
 
 CAP='12.0'
+TASKS=('run','prepare')
 
 def known_import_failure(identity, phase, error):
     return (phase=='validate' and identity.get('operation')=='axpy'
-            and identity.get('task')=='run' and identity.get('source')=='上游提交'
+            and identity.get('task') in TASKS and identity.get('source')=='上游提交'
             and identity.get('commit')==REV and identity.get('requested_patch')=='none'
             and identity.get('applied_patch')=='none'
             and str(error).strip().endswith("RuntimeError: Import vendor extra lib failed: 'dgemm_hopper'"))

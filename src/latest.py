@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib, json, os, shutil, stat, tempfile, time, urllib.error, urllib.request, zipfile
 import discovery
+import http.client, socket, ssl
 
 LIBS={'FlagGems':'flag_gems','FlagBLAS':'flag_blas'}
 LIMIT=192*1024**2
@@ -32,6 +33,24 @@ def transfer_budget(received):
     # Five minutes of initial headroom, then 1s per 8 KiB, at most 30 minutes.
     return min(1800,300+received/8192)
 
+class ShortRead(ValueError):
+    pass
+
+
+RETRY_DELAYS=(2, 5)
+
+
+def transient(error):
+    if isinstance(error,urllib.error.HTTPError):
+        return (error.code in (500,502,503,504) and 'Retry-After' not in error.headers
+                and error.headers.get('X-RateLimit-Remaining')!='0')
+    if isinstance(error,urllib.error.URLError):
+        error=error.reason
+    if isinstance(error,socket.gaierror):
+        return error.errno==socket.EAI_AGAIN
+    return isinstance(error,(ShortRead,TimeoutError,ConnectionError,http.client.IncompleteRead,ssl.SSLEOFError))
+
+
 def stream_archive(res,output,note,start,clock=time.monotonic):
     total=int(res.headers.get('Content-Length',0))
     if total<0 or total>LIMIT:raise ValueError('源码包长度无效或超过 192 MiB 限额')
@@ -49,20 +68,33 @@ def stream_archive(res,output,note,start,clock=time.monotonic):
         if now-last>=1:
             note('从 GitHub 获取所选库 · %.1f MiB · 平均 %.0f KiB/s'%(received/2**20,received/1024/(now-start)))
             last=now
-    if total and total!=received:raise ValueError('源码包传输不完整')
+    if total and total!=received:raise ShortRead('源码包传输不完整')
 
 def fetch(url,dest,note):
     class Direct(urllib.request.HTTPRedirectHandler):
         def redirect_request(self,*args,**kwargs):return None
     request=urllib.request.Request(url,headers={'User-Agent':'FlagOS-Lab/Selected-Experiment'})
-    start=time.monotonic()
-    try:
-        with urllib.request.build_opener(Direct()).open(request,timeout=30) as res,dest.open('xb') as output:
-            if res.status!=200 or res.geturl()!=url:raise ValueError('源码地址不匹配')
-            stream_archive(res,output,note,start)
-    except OSError as e:
-        if isinstance(e,urllib.error.HTTPError):e.close()
-        raise RuntimeError('获取源码失败：'+discovery.reason(e)+'。请检查 Ubuntu 到 codeload.github.com 的连接和本机磁盘。') from e
+    opener=urllib.request.build_opener(Direct())
+    for attempt in range(len(RETRY_DELAYS)+1):
+        start=time.monotonic()
+        try:
+            with opener.open(request,timeout=30) as res:
+                if res.status!=200 or res.geturl()!=url:raise ValueError('源码地址不匹配')
+                output=dest.open('xb')
+                try:
+                    with output:
+                        stream_archive(res,output,note,start)
+                except BaseException:
+                    dest.unlink(missing_ok=True)
+                    raise
+            return
+        except (OSError,http.client.IncompleteRead,ShortRead) as error:
+            if isinstance(error,urllib.error.HTTPError):error.close()
+            if attempt==len(RETRY_DELAYS) or not transient(error):
+                raise RuntimeError('获取源码失败：'+discovery.reason(error)+'。请检查网络和本机磁盘。') from error
+            delay=RETRY_DELAYS[attempt]
+            note(f'下载中断，{delay} 秒后从头重试 · 第 {attempt+1}/{len(RETRY_DELAYS)} 次重试')
+            time.sleep(delay)
 
 def sha(path):
     with path.open('rb') as f:

@@ -104,6 +104,57 @@ class Tests(unittest.TestCase):
             self.assertFalse(os.path.lexists(dst/name))
             self.assertTrue((dst/'src/flag_gems/__init__.py').is_file())
 
+    @patch.dict(os.environ,no_proxy='127.0.0.1')
+    def test_interrupted_archive_and_retry_boundaries(self):
+        import http.server, threading
+        fixture=self.root/'fixture.zip'
+        makezip(latest.archive_url('FlagBLAS',A),fixture,self.note)
+        data=fixture.read_bytes()
+        replies=[]
+        requests=[]
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self,*args):pass
+            def do_GET(self):
+                requests.append(self.headers.get('Range'))
+                reply=replies.pop(0)
+                self.send_response(503 if reply=='limited' else reply if isinstance(reply,int) else 200)
+                if reply=='limited':self.send_header('Retry-After','60')
+                if reply=='chunk':
+                    self.send_header('Transfer-Encoding','chunked')
+                    self.end_headers()
+                    self.wfile.write(b'1000\r\npartial')
+                    return
+                body=b'invalid' if reply=='invalid' else data
+                self.send_header('Content-Length',str(len(body)))
+                self.end_headers()
+                self.wfile.write(body[:15] if reply=='short' else body)
+        with http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
+            threading.Thread(target=server.serve_forever,daemon=True).start()
+            url=f'http://127.0.0.1:{server.server_port}/archive'
+            try:
+                for index,sequence in enumerate([['short','chunk',200],[503,502,504],
+                                                [403],[404],[429],['invalid'],['limited']]):
+                    with self.subTest(sequence=sequence):
+                        home=self.root/str(index)
+                        replies[:]=sequence
+                        requests.clear()
+                        notes=[]
+                        def download(_,dest,note):
+                            latest.fetch(url,dest,note)
+                        with patch.object(latest,'RETRY_DELAYS',(0.001,0.002)):
+                            if index==0:
+                                latest.checkout(home,home/'tree','FlagBLAS',A,notes.append,download)
+                                self.assertEqual(next(home.rglob('*.zip')).read_bytes(),data)
+                                self.assertTrue((home/'tree/pyproject.toml').exists())
+                            else:
+                                with self.assertRaises((ValueError,RuntimeError)):
+                                    latest.checkout(home,home/'tree','FlagBLAS',A,notes.append,download)
+                                self.assertEqual(list((home/'upstream/FlagBLAS').iterdir()),[])
+                        self.assertEqual(requests,[None]*len(sequence))
+                        self.assertEqual(sum('重试' in msg for msg in notes),len(sequence)-1)
+            finally:
+                server.shutdown()
+
     def test_wrong_checkout_rejected(self):
         with patch.dict(os.environ,LAB_SELECTED_SRC=str(self.root),LAB_COMMIT=A):
             module=types.SimpleNamespace(__name__='flag_gems',__file__=str(self.root/'old/flag_gems/__init__.py'))
@@ -175,6 +226,19 @@ class ImportDiagnosis(unittest.TestCase):
         identity=dict(operation='axpy',task='run',source='上游提交',commit=compat.REV,
                       requested_patch='none',applied_patch='none')
         error="RuntimeError: Import vendor extra lib failed: 'dgemm_hopper'"
+        def advice(record,phase='validate',cap='12.0',detail=error):
+            with patch.object(lab,'status',dict(stage=phase,log='')):
+                lab.report_failure(dict(cap=cap),record,RuntimeError(detail))
+                self.assertEqual(lab.status['failed_stage'],phase)
+                return '运行版本' in lab.status['advice']
+        for task in ('prepare','run'):
+            record=dict(identity,task=task)
+            self.assertTrue(advice(record))
+            for key in record:
+                self.assertFalse(advice(dict(record,**{key:'other'})),key)
+            self.assertFalse(advice(record,phase='prepare'))
+            self.assertFalse(advice(record,cap='8.0'))
+            self.assertFalse(advice(record,detail="'key'"))
         check=compat.known_import_failure
         self.assertTrue(check(identity,'validate',error))
         for k in identity:

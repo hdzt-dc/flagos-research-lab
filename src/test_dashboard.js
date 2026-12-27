@@ -4,7 +4,7 @@ const raw=fs.readFileSync('index.html','utf8')
 const script=raw.split('<script>')[1].split('</script>')[0]
 const data=f=>JSON.parse(fs.readFileSync(f,'utf8'))
 const catalog=data('catalog.json'),ex=[data('previous.json'),data('axpy_sample.json')]
-const elements={},sent=[]
+const elements={},sent=[],headers=[]
 class Option{
  constructor(name,v){this.text=name;this.value=v}
 }
@@ -34,7 +34,7 @@ e.task.options=Array.from({length:4},()=>({}));e.task.value='run';e.repair.check
 const system={busy:false,transfer:true,os:'Linux',wsl:true,cards:[{index:'0',name:'test-gpu',memory:8151,ready:true,cap:'12.0',driver:'621.47'}]}
 const plan={details:['首次制包'],issues:[],packages:[],disk:{kind:'wsl',free:937.7*2**30,total:1024*2**30,host:{volume:'D:',available:364*2**30,size:551*2**30},usable:364*2**30}}
 const run={document,Option,console,setTimeout,setInterval:()=>{},window:{scrollTo:()=>{}},fetch:async (url,args)=>{
- if(args)sent.push(url)
+ if(args){sent.push(url);headers.push(args.headers)}
  return{ok:true,json:()=>url.startsWith('/plan/')?plan:({'/state':system,'/examples':ex,'/history':[],'/catalog':catalog,'/probe':null})[url]}
 }}
 vm.runInNewContext(script,run)
@@ -70,13 +70,31 @@ setImmediate(async()=>{
  const store=new Map()
  run.sessionStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}
  const rev='a'.repeat(40)
- system.axpy_policy={revision:rev,patch:'test',cap:'12.0'}
+ system.axpy_policy={tasks:['run','prepare'],revision:rev,patch:'test',cap:'12.0'}
  system.cards[0].gpu_key='card1'
  vm.runInNewContext("feed={heads:{FlagBLAS:{commit:'a'.repeat(40)}}};readiness()",run)
  assert.equal(e.patchOpt.value,'')
  assert.equal(e.go.disabled,true)
  e.patchOpt.value='copy';e.patchOpt.onchange()
  const choice=()=>vm.runInNewContext('versionChoice().choice',run)
+ e.task.value='prepare'
+ assert.equal(choice(),'copy')
+ assert.equal(e.patchRow.hidden,false)
+ e.task.onchange()
+ await new Promise(resolve=>setImmediate(resolve))
+ e.config.onsubmit({preventDefault(){}})
+ assert.match(e.question.textContent,/兼容副本/)
+ e.confirm.onclick()
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.match(sent.at(-1),/^\/prepare\/axpy\//)
+ assert.equal(headers.at(-1)['X-AXPY-Compat'],'1')
+ for(const job of ['ab','export']){
+   e.task.value=job
+   assert.equal(choice(),'original')
+   assert.equal(e.patchRow.hidden,true)
+ }
+ e.task.value='run'
+ assert.equal(choice(),'copy')
  system.cards[0].gpu_key='card2';assert.equal(choice(),'')
  system.cards[0].gpu_key='card1';assert.equal(choice(),'copy')
  vm.runInNewContext("feed.heads.FlagBLAS.commit='b'.repeat(40)",run)

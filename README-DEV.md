@@ -2,13 +2,17 @@
 
 解压整个文件夹，在本地磁盘上双击 FlagOS-Lab.cmd。开发版直接读取 src 中的代码。assets 中的算子源码包用于已有环境功能。
 
+## 打包
+
+在 src 下运行 `python -B build_portable.py --update-source` 更新并校验 `assets/developer-source.zip`，再运行 `python -B build_portable.py ../../release.zip` 创建完整发行包。目标 ZIP 必须在项目外且不存在。 Git 工作区按索引中的 src 文件清单读取当前文件内容，新增文件先 git add。无 Git 的发行目录请使用干净的 src 副本，脚本收录其中除 __pycache__ 外的所有文件。内外源码不一致时停止打包。
+
 ## 复核
 
 在 src 下运行 python -B -m unittest discover -v 和四个 node test_*.js 脚本（分别运行）。文件系统相关测试在 Linux 上复测。测试替身不代表真实 GPU 运行。
 
 在 1680×1003 浏览器视口查看四页，检查一级导航数量、标题和按钮溢出、实验选择器、初始空结果以及设备卡的位置。进入 docs 核对不适用状态，进入 FlagAttention 核对未接入状态，再查看已接入的仓库。核对 README 证据、提交和缓存日期。新提交或断网不得继承旧的验证状态。
 
-在支持的 GPU 上用同一提交和 FP32、1048576 个元素分别测试 AXPY 原版与兼容副本，核对各自的 failure.json 或 result.json、run.log、实际加载路径和补丁证据。不要把预检通过计作实验通过。
+在支持的 GPU 上用同一提交和 FP32、1048576 个元素分别测试 AXPY 原版与兼容副本，核对各自的 failure.json、preparation.json 或 result.json、run.log、实际加载路径和补丁证据。不要把预检通过计作实验通过。
 
 ## 这版的入口与自动更新
 
@@ -36,4 +40,4 @@ GitHub 限额不足时保留本机目录。大目录按 SHA 逐层拆分，请�
 - 使用已有 GPU 环境独立运行计时脚本，未进行端到端环境重建。Softmax FP32 128 × 256 一组通过。AXPY 原副本导入失败，报 dgemm_hopper。工作区临时副本应用 compat.py 后 FP32 32768 一组通过。AXPY 文件 SHA-256 为 7352e32aaaca38168ee702c3274877d29953f71baca34da426db2730a27102ed，补丁前后一致。源码目录来自旧调研副本，本次没有验证它与上游提交完全一致。
 - 正常在线任务执行上游提交；旧兼容逻辑用于固定环境路径。随附旧数据只作示例。
 - 真实大库 FlagGems-Experimental 仍需在 GitHub 额度恢复后重新验证，未标记成功。没有无 WSL 的干净 Windows 实机测试。
-- 在 src 下运行 python -B lab.py --check 检查本机接口。运行 python -B -m unittest discover 及 node test_registry.js 检查回归。打包使用 python -B build_portable.py 目标路径.zip，目标文件必须不存在。
+- 在 src 下运行 python -B lab.py --check 检查本机接口。运行 python -B -m unittest discover 及 node test_registry.js 检查回归。打包见上文。
