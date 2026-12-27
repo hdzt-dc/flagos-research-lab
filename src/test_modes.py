@@ -98,4 +98,15 @@ class Modes(unittest.TestCase):
                 rt.fetch_source(base,True,False)
             self.assertFalse((base/'source').exists())
 
+    def test_live_prepare_returns_runtime_key(self):
+        selected=self.root/'selected'; selected.mkdir()
+        report=dict(issues=[],key=rt.online_key(False),cached=False)
+        info=dict(python='3.12.6',packages={'pip':'1'},paths=[])
+        fake_py=self.root/'env/bin/python'
+        with patch.object(rt,'plan',return_value=report), patch.object(rt,'source_python',return_value=fake_py), patch.object(rt,'inspect_python',return_value=info), patch.object(rt,'overlay',return_value=fake_py), patch.object(rt,'gaps',return_value={}):
+            py,src,prep=rt.prepare(self.root,False,self.card,'repair',lambda *a,**k:None,{},lambda m:None,selected=selected)
+        self.assertEqual(prep['key'],rt.online_key(False))
+        self.assertEqual(src,selected)
+        self.assertEqual(py,fake_py)
+
 if __name__=='__main__': unittest.main()

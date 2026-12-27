@@ -354,7 +354,7 @@ def prepare(home,gems,card,mode,call,env,progress,selected=None):
                 if not link.exists(): link.symlink_to('../../runtime/bin/python3.12')
             (base/'env/pyvenv.cfg').write_text('home = '+str(runtime/'bin')+'\ninclude-system-site-packages = false\nversion = 3.12\n')
         (base/'bundle.json').write_text(json.dumps(profile))
-    return py,src,dict(mode=mode,action=outcome)
+    return py,src,dict(mode=mode,action=outcome,key=key)
 
 def export_pack(base,out):
     if not (base/'ready.json').is_file(): raise ValueError('请先验证标准环境')
